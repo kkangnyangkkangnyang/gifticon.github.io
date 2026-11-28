@@ -1,0 +1,1624 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="apple-touch-icon" href="./icon-192.png" />
+  <meta name="theme-color" content="#059669" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="기프티콘 가계부" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23059669'/%3E%3Cpath d='M20 28h24v18a2 2 0 0 1-2 2H22a2 2 0 0 1-2-2V28zm-2-6h28v6H18v-6zm14 0v26m0-26c-3.5 0-6-2.2-6-5s2.5-4.5 5-3c1.5.9 1 3 1 8zm0 0c3.5 0 6-2.2 6-5s-2.5-4.5-5-3c-1.5.9-1 3-1 8z' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
+  <title>기프티콘 부수입 가계부</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 min-h-screen antialiased pb-20 sm:pb-8">
+  <!-- Toast Container -->
+  <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- Compact Header (No clipped title text on left) -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
+    <div class="max-w-6xl mx-auto px-3 sm:px-6 h-14 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2 shrink-0">
+        <div class="w-8 h-8 rounded-lg bg-emerald-600 text-white flex items-center justify-center shrink-0" title="기프티콘 부수입 가계부">
+          <i data-lucide="gift" class="w-4 h-4"></i>
+        </div>
+        <!-- Primary View Switcher -->
+        <nav class="flex items-center bg-slate-100 p-0.5 rounded-lg shrink-0" aria-label="화면 전환">
+          <button id="nav-list" type="button" class="px-2.5 sm:px-3 py-1.5 rounded-md text-xs font-semibold transition-colors">내 기프티콘</button>
+          <button id="nav-analytics" type="button" class="px-2.5 sm:px-3 py-1.5 rounded-md text-xs font-medium transition-colors">통계 분석</button>
+        </nav>
+      </div>
+
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button id="btn-export-csv" type="button" class="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 transition-colors" title="CSV 내보내기">
+          <i data-lucide="download" class="w-3.5 h-3.5"></i>
+          <span class="hidden md:inline">CSV</span>
+        </button>
+        <button id="btn-backup-modal" type="button" class="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 transition-colors" title="백업 및 복원">
+          <i data-lucide="database" class="w-3.5 h-3.5"></i>
+          <span class="hidden md:inline">백업</span>
+        </button>
+        <button id="btn-open-add" type="button" class="hidden sm:inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold text-white bg-emerald-600 rounded-lg hover:bg-emerald-700 transition-colors shadow-xs">
+          <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+          <span>등록</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-6xl mx-auto px-3 sm:px-6 py-3 sm:py-4 space-y-3 sm:space-y-4">
+    <!-- Slim KPI Summary Strip -->
+    <section class="grid grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-3">
+      <button id="kpi-unused-card" type="button" class="text-left bg-white rounded-xl px-3.5 py-2.5 border border-slate-200/90 hover:border-sky-300 transition-colors flex items-center justify-between gap-2">
+        <div class="min-w-0">
+          <div class="text-[11px] font-medium text-slate-500">미사용 잔액</div>
+          <div id="kpi-unused-amount" class="text-base sm:text-lg font-bold text-sky-700 tabular-nums truncate">0원</div>
+        </div>
+        <span id="kpi-unused-count" class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-sky-50 text-sky-700 shrink-0">0건</span>
+      </button>
+
+      <button id="kpi-expiring-card" type="button" class="text-left bg-white rounded-xl px-3.5 py-2.5 border border-slate-200/90 hover:border-amber-300 transition-colors flex items-center justify-between gap-2">
+        <div class="min-w-0">
+          <div class="text-[11px] font-medium text-slate-500">만료 임박 (7일 내)</div>
+          <div id="kpi-expiring-amount" class="text-base sm:text-lg font-bold text-amber-600 tabular-nums truncate">0원</div>
+        </div>
+        <span id="kpi-expiring-count" class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 shrink-0">0건</span>
+      </button>
+
+      <div class="bg-white rounded-xl px-3.5 py-2.5 border border-slate-200/90 flex items-center justify-between gap-2">
+        <div class="min-w-0">
+          <div class="text-[11px] font-medium text-slate-500">총 누적 부수입</div>
+          <div id="kpi-total-amount" class="text-base sm:text-lg font-bold text-slate-900 tabular-nums truncate">0원</div>
+        </div>
+        <span id="kpi-total-count" class="text-[11px] font-medium px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 shrink-0">0건</span>
+      </div>
+
+      <div class="bg-white rounded-xl px-3.5 py-2.5 border border-slate-200/90 flex items-center justify-between gap-2">
+        <div class="min-w-0">
+          <div class="text-[11px] font-medium text-slate-500">사용·현금화</div>
+          <div id="kpi-realized-amount" class="text-base sm:text-lg font-bold text-emerald-700 tabular-nums truncate">0원</div>
+        </div>
+        <span id="kpi-realized-detail" class="text-[10px] text-slate-400 text-right leading-tight shrink-0">사용 0<br/>판매 0</span>
+      </div>
+    </section>
+
+    <!-- View 1: Gifticon List -->
+    <section id="panel-list" class="bg-white rounded-2xl p-3 sm:p-4 border border-slate-200/80 shadow-xs space-y-3">
+      <!-- Status Tabs + View Toggle -->
+      <div class="flex items-center justify-between gap-2 flex-wrap">
+        <div id="status-tabs" class="flex items-center gap-1 overflow-x-auto no-scrollbar">
+          <button type="button" data-status="all" class="status-tab px-2.5 py-1.5 rounded-lg text-xs font-medium transition-colors whitespace-nowrap">전체</button>
+          <button type="button" data-status="unused" class="status-tab px-2.5 py-1.5 rounded-lg text-xs font-medium transition-colors whitespace-nowrap">미사용</button>
+          <button type="button" data-status="expiring" class="status-tab px-2.5 py-1.5 rounded-lg text-xs font-medium transition-colors whitespace-nowrap">만료임박</button>
+          <button type="button" data-status="used" class="status-tab px-2.5 py-1.5 rounded-lg text-xs font-medium transition-colors whitespace-nowrap">사용완료</button>
+          <button type="button" data-status="sold" class="status-tab px-2.5 py-1.5 rounded-lg text-xs font-medium transition-colors whitespace-nowrap">판매완료</button>
+          <button type="button" data-status="expired" class="status-tab px-2.5 py-1.5 rounded-lg text-xs font-medium transition-colors whitespace-nowrap">기간만료</button>
+        </div>
+
+        <div class="flex items-center gap-1 bg-slate-100 p-0.5 rounded-lg shrink-0">
+          <button id="view-card" type="button" class="px-2 py-1 rounded-md text-xs font-medium flex items-center gap-1 transition-colors" title="카드 보기">
+            <i data-lucide="layout-grid" class="w-3.5 h-3.5"></i>
+            <span>카드</span>
+          </button>
+          <button id="view-group" type="button" class="px-2 py-1 rounded-md text-xs font-medium flex items-center gap-1 transition-colors" title="사용처별 모아보기">
+            <i data-lucide="store" class="w-3.5 h-3.5"></i>
+            <span>사용처별</span>
+          </button>
+          <button id="view-table" type="button" class="px-2 py-1 rounded-md text-xs font-medium flex items-center gap-1 transition-colors" title="표 보기">
+            <i data-lucide="list" class="w-3.5 h-3.5"></i>
+            <span>표</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Search & Filter Row (includes Merchant / 사용처 filter) -->
+      <div class="grid grid-cols-2 lg:grid-cols-5 gap-2">
+        <div class="relative col-span-2 lg:col-span-1">
+          <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+          <input id="search-input" type="text" placeholder="상품명, 사용처, 출처 검색..." class="w-full pl-8 pr-3 py-1.5 text-xs sm:text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500" />
+        </div>
+
+        <select id="filter-merchant" class="w-full px-2.5 py-1.5 text-xs sm:text-sm border border-slate-200 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500">
+          <option value="all">모든 사용처</option>
+        </select>
+
+        <select id="filter-category" class="w-full px-2.5 py-1.5 text-xs sm:text-sm border border-slate-200 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500">
+          <option value="all">모든 카테고리</option>
+          <option value="카페">☕ 카페</option>
+          <option value="편의점">🏪 편의점</option>
+          <option value="배달/외식">🍔 배달/외식</option>
+          <option value="마트/백화점">🛒 마트/백화점</option>
+          <option value="뷰티/문화">✨ 뷰티/문화</option>
+          <option value="기타">🎁 기타</option>
+        </select>
+
+        <select id="filter-source" class="w-full px-2.5 py-1.5 text-xs sm:text-sm border border-slate-200 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500">
+          <option value="all">모든 부수입 출처</option>
+        </select>
+
+        <select id="sort-select" class="w-full px-2.5 py-1.5 text-xs sm:text-sm border border-slate-200 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500">
+          <option value="smart">사용가능·임박순</option>
+          <option value="expiry-asc">만료일 임박순</option>
+          <option value="acquired-desc">최근 획득순</option>
+          <option value="amount-desc">금액 높은순</option>
+          <option value="amount-asc">금액 낮은순</option>
+        </select>
+      </div>
+
+      <!-- Filtered Summary Strip -->
+      <div class="flex items-center justify-between text-xs text-slate-500 pt-1 border-t border-slate-100">
+        <span id="filtered-summary">검색 결과 0건</span>
+        <button id="btn-reset-filters" type="button" class="text-emerald-600 hover:text-emerald-700 font-medium hidden">필터 초기화</button>
+      </div>
+
+      <!-- List Container -->
+      <div id="items-container"></div>
+    </section>
+
+    <!-- View 2: Analytics & Charts Tab -->
+    <section id="panel-analytics" class="hidden space-y-4">
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 shadow-xs">
+          <div class="flex items-center justify-between mb-3">
+            <h2 class="text-sm sm:text-base font-semibold text-slate-800">출처별 부수입 비중</h2>
+            <span class="text-xs text-slate-400">액면가 기준</span>
+          </div>
+          <div class="relative h-64">
+            <canvas id="sourceChart"></canvas>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 shadow-xs">
+          <div class="flex items-center justify-between mb-3">
+            <h2 class="text-sm sm:text-base font-semibold text-slate-800">월별 부수입 획득 추이</h2>
+            <span class="text-xs text-slate-400">획득일 기준</span>
+          </div>
+          <div class="relative h-64">
+            <canvas id="monthlyChart"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 shadow-xs">
+        <h2 class="text-sm sm:text-base font-semibold text-slate-800 mb-3">카테고리별 누적 요약</h2>
+        <div id="category-breakdown" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Mobile Floating Action Button -->
+  <button id="btn-fab-add" type="button" class="sm:hidden fixed bottom-5 right-5 z-30 px-4 py-3 rounded-full bg-emerald-600 text-white shadow-lg hover:bg-emerald-700 flex items-center gap-1.5 font-semibold text-sm">
+    <i data-lucide="plus" class="w-5 h-5"></i>
+    <span>등록</span>
+  </button>
+
+  <!-- Add / Edit Modal -->
+  <div id="item-modal" class="fixed inset-0 z-40 hidden items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
+    <div class="bg-white rounded-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto shadow-xl border border-slate-200">
+      <div class="flex items-center justify-between px-5 py-3.5 border-b border-slate-100 sticky top-0 bg-white z-10">
+        <h3 id="modal-title" class="text-base font-bold text-slate-900">기프티콘 등록</h3>
+        <button id="btn-close-modal" type="button" class="p-1.5 text-slate-400 hover:text-slate-600 rounded-lg hover:bg-slate-100">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <form id="item-form" class="p-5 space-y-3.5">
+        <input type="hidden" id="form-id" />
+
+        <!-- Quick Presets -->
+        <div id="quick-presets-wrap">
+          <span class="block text-[11px] font-medium text-slate-400 mb-1.5">빠른 입력 프리셋</span>
+          <div class="flex flex-wrap gap-1.5">
+            <button type="button" data-preset='{"name":"스타벅스 아메리카노 T","merchant":"스타벅스","amount":4500,"category":"카페"}' class="preset-chip px-2.5 py-1 text-xs bg-slate-100 hover:bg-emerald-50 hover:text-emerald-700 text-slate-700 rounded-lg transition-colors">☕ 스벅 아아 4,500</button>
+            <button type="button" data-preset='{"name":"GS25 상품권 5,000원","merchant":"GS25","amount":5000,"category":"편의점"}' class="preset-chip px-2.5 py-1 text-xs bg-slate-100 hover:bg-emerald-50 hover:text-emerald-700 text-slate-700 rounded-lg transition-colors">🏪 GS25 5,000</button>
+            <button type="button" data-preset='{"name":"배달의민족 10,000원권","merchant":"배달의민족","amount":10000,"category":"배달/외식"}' class="preset-chip px-2.5 py-1 text-xs bg-slate-100 hover:bg-emerald-50 hover:text-emerald-700 text-slate-700 rounded-lg transition-colors">🍔 배민 10,000</button>
+            <button type="button" data-preset='{"name":"네이버페이 포인트 5,000원","merchant":"네이버페이","amount":5000,"category":"기타"}' class="preset-chip px-2.5 py-1 text-xs bg-slate-100 hover:bg-emerald-50 hover:text-emerald-700 text-slate-700 rounded-lg transition-colors">💚 네페 5,000</button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="form-name" class="block text-xs font-semibold text-slate-700 mb-1">상품명 <span class="text-rose-500">*</span></label>
+            <input id="form-name" type="text" required placeholder="예: 스타벅스 아메리카노 T" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500" />
+          </div>
+
+          <div>
+            <label for="form-merchant" class="block text-xs font-semibold text-slate-700 mb-1">사용처 (브랜드) <span class="text-rose-500">*</span></label>
+            <input id="form-merchant" type="text" list="merchant-suggestions" required placeholder="예: 스타벅스, GS25, 배민" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500" />
+            <datalist id="merchant-suggestions">
+              <option value="스타벅스"></option>
+              <option value="GS25"></option>
+              <option value="CU"></option>
+              <option value="배달의민족"></option>
+              <option value="올리브영"></option>
+              <option value="신세계/이마트"></option>
+              <option value="네이버페이"></option>
+            </datalist>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="form-amount" class="block text-xs font-semibold text-slate-700 mb-1">액면가 (원) <span class="text-rose-500">*</span></label>
+            <input id="form-amount" type="number" min="0" step="100" required placeholder="4500" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500" />
+          </div>
+
+          <div>
+            <label for="form-category" class="block text-xs font-semibold text-slate-700 mb-1">카테고리</label>
+            <select id="form-category" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500">
+              <option value="카페">☕ 카페</option>
+              <option value="편의점">🏪 편의점</option>
+              <option value="배달/외식">🍔 배달/외식</option>
+              <option value="마트/백화점">🛒 마트/백화점</option>
+              <option value="뷰티/문화">✨ 뷰티/문화</option>
+              <option value="기타">🎁 기타</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="form-source" class="block text-xs font-semibold text-slate-700 mb-1">부수입 출처 <span class="text-rose-500">*</span></label>
+            <input id="form-source" type="text" list="source-suggestions" required placeholder="예: 설문조사, 블로그 체험단" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500" />
+            <datalist id="source-suggestions">
+              <option value="앱테크/만보기"></option>
+              <option value="설문조사"></option>
+              <option value="블로그 체험단"></option>
+              <option value="카드/금융 이벤트"></option>
+              <option value="출석체크 리워드"></option>
+            </datalist>
+          </div>
+
+          <div>
+            <label for="form-status" class="block text-xs font-semibold text-slate-700 mb-1">상태</label>
+            <select id="form-status" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500">
+              <option value="unused">미사용</option>
+              <option value="used">사용완료</option>
+              <option value="sold">판매완료 (현금화)</option>
+              <option value="expired">기간만료</option>
+            </select>
+          </div>
+        </div>
+
+        <div id="sold-price-wrap" class="hidden">
+          <label for="form-sold-price" class="block text-xs font-semibold text-slate-700 mb-1">실제 판매가 / 현금화 금액 (원)</label>
+          <input id="form-sold-price" type="number" min="0" step="100" placeholder="예: 3800" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500" />
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="form-acquired" class="block text-xs font-semibold text-slate-700 mb-1">획득일 <span class="text-rose-500">*</span></label>
+            <input id="form-acquired" type="date" required class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500" />
+          </div>
+
+          <div>
+            <div class="flex items-center justify-between mb-1">
+              <label for="form-expiry" class="text-xs font-semibold text-slate-700">유효기간 <span class="text-rose-500">*</span></label>
+              <div class="flex gap-1">
+                <button type="button" data-add-days="30" class="expiry-quick px-1.5 py-0.5 text-[10px] font-medium bg-slate-100 hover:bg-slate-200 rounded text-slate-600">+30일</button>
+                <button type="button" data-add-days="90" class="expiry-quick px-1.5 py-0.5 text-[10px] font-medium bg-slate-100 hover:bg-slate-200 rounded text-slate-600">+90일</button>
+                <button type="button" data-add-days="365" class="expiry-quick px-1.5 py-0.5 text-[10px] font-medium bg-slate-100 hover:bg-slate-200 rounded text-slate-600">+1년</button>
+              </div>
+            </div>
+            <input id="form-expiry" type="date" required class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500" />
+          </div>
+        </div>
+
+        <div>
+          <label for="form-code" class="block text-xs font-semibold text-slate-700 mb-1">쿠폰 / 바코드 번호 (선택)</label>
+          <input id="form-code" type="text" placeholder="예: 1234-5678-9012" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500" />
+        </div>
+
+        <div>
+          <label for="form-memo" class="block text-xs font-semibold text-slate-700 mb-1">메모 (선택)</label>
+          <textarea id="form-memo" rows="2" placeholder="교환처 유의사항, 기프티콘 앱 위치 등" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500"></textarea>
+        </div>
+
+        <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
+          <button id="btn-cancel-modal" type="button" class="px-4 py-2 text-sm font-medium text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-lg transition-colors">취소</button>
+          <button type="submit" class="px-4 py-2 text-sm font-semibold text-white bg-emerald-600 hover:bg-emerald-700 rounded-lg transition-colors">저장하기</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Pay / Barcode Show Modal (Store Counter Mode) -->
+  <div id="pay-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4">
+    <div class="bg-white rounded-2xl w-full max-w-sm shadow-2xl border border-slate-200 p-5 space-y-4 text-center">
+      <div class="flex items-center justify-between">
+        <span id="pay-category-badge" class="text-xs font-medium px-2 py-0.5 rounded-md bg-slate-100 text-slate-700"></span>
+        <button id="btn-close-pay" type="button" class="p-1 text-slate-400 hover:text-slate-600 rounded-lg">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div>
+        <h3 id="pay-item-name" class="text-lg font-bold text-slate-900"></h3>
+        <p id="pay-item-amount" class="text-xl font-bold text-emerald-700 tabular-nums mt-0.5"></p>
+        <p id="pay-item-expiry" class="text-xs text-slate-500 mt-1"></p>
+      </div>
+
+      <div class="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-2">
+        <div id="pay-barcode-bars" class="h-14 flex items-stretch justify-center gap-[2px] px-2" aria-hidden="true"></div>
+        <div id="pay-code-text" class="font-mono text-lg font-bold tracking-wider text-slate-900 select-all"></div>
+      </div>
+
+      <p id="pay-item-memo" class="text-xs text-slate-500"></p>
+
+      <div class="flex gap-2 pt-1">
+        <button id="btn-pay-copy" type="button" class="flex-1 py-2.5 px-3 text-sm font-semibold text-sky-700 bg-sky-50 hover:bg-sky-100 rounded-xl transition-colors">번호 복사</button>
+        <button id="btn-pay-used" type="button" class="flex-1 py-2.5 px-3 text-sm font-semibold text-white bg-emerald-600 hover:bg-emerald-700 rounded-xl transition-colors">사용완료 처리</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Quick Sell Modal -->
+  <div id="sell-modal" class="fixed inset-0 z-40 hidden items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
+    <div class="bg-white rounded-2xl w-full max-w-sm shadow-xl border border-slate-200 p-5 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-bold text-slate-900">판매완료 (현금화) 처리</h3>
+        <button id="btn-close-sell" type="button" class="p-1 text-slate-400 hover:text-slate-600 rounded-lg">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <p id="sell-item-name" class="text-sm text-slate-600"></p>
+      <form id="sell-form" class="space-y-3">
+        <input type="hidden" id="sell-item-id" />
+        <div>
+          <label for="sell-price-input" class="block text-xs font-semibold text-slate-700 mb-1">실제 판매 금액 (원)</label>
+          <input id="sell-price-input" type="number" min="0" step="100" required class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500" />
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button id="btn-cancel-sell" type="button" class="px-3.5 py-2 text-sm font-medium text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-lg">취소</button>
+          <button type="submit" class="px-3.5 py-2 text-sm font-semibold text-white bg-violet-600 hover:bg-violet-700 rounded-lg">판매완료</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Backup / Restore Modal -->
+  <div id="backup-modal" class="fixed inset-0 z-40 hidden items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
+    <div class="bg-white rounded-2xl w-full max-w-md shadow-xl border border-slate-200 p-5 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-bold text-slate-900">데이터 백업 및 초기화</h3>
+        <button id="btn-close-backup" type="button" class="p-1 text-slate-400 hover:text-slate-600 rounded-lg">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <p class="text-xs text-slate-500 leading-relaxed">
+        입력한 내역은 현재 브라우저에 자동 저장됩니다. 다른 기기로 옮기려면 JSON 백업 파일을 저장해 두세요.
+      </p>
+      <div class="space-y-2.5">
+        <button id="btn-download-json" type="button" class="w-full flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl transition-colors">
+          <i data-lucide="file-down" class="w-4 h-4"></i>
+          <span>JSON 백업 다운로드</span>
+        </button>
+
+        <label class="w-full flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-medium text-emerald-700 bg-emerald-50 hover:bg-emerald-100 rounded-xl cursor-pointer transition-colors">
+          <i data-lucide="file-up" class="w-4 h-4"></i>
+          <span>JSON 백업 불러오기</span>
+          <input id="input-import-json" type="file" accept=".json,application/json" class="hidden" />
+        </label>
+
+        <div class="pt-2 border-t border-slate-100 flex gap-2">
+          <button id="btn-restore-sample" type="button" class="flex-1 px-3 py-2 text-xs font-medium text-slate-600 border border-slate-200 hover:bg-slate-50 rounded-lg">샘플 데이터 복원</button>
+          <button id="btn-clear-all" type="button" class="flex-1 px-3 py-2 text-xs font-medium text-rose-600 border border-rose-200 hover:bg-rose-50 rounded-lg">전체 내역 비우기</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Confirm Modal -->
+  <div id="confirm-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
+    <div class="bg-white rounded-2xl w-full max-w-sm shadow-xl border border-slate-200 p-5 space-y-4">
+      <h3 id="confirm-title" class="text-base font-bold text-slate-900">확인</h3>
+      <p id="confirm-message" class="text-sm text-slate-600"></p>
+      <div class="flex justify-end gap-2">
+        <button id="btn-confirm-cancel" type="button" class="px-3.5 py-2 text-sm font-medium text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-lg">취소</button>
+        <button id="btn-confirm-ok" type="button" class="px-3.5 py-2 text-sm font-semibold text-white bg-rose-600 hover:bg-rose-700 rounded-lg">확인</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'gifticon_side_income_v1';
+
+    const CATEGORY_META = {
+      '카페': { emoji: '☕', badge: 'bg-amber-50 text-amber-700 border-amber-200' },
+      '편의점': { emoji: '🏪', badge: 'bg-sky-50 text-sky-700 border-sky-200' },
+      '배달/외식': { emoji: '🍔', badge: 'bg-orange-50 text-orange-700 border-orange-200' },
+      '마트/백화점': { emoji: '🛒', badge: 'bg-emerald-50 text-emerald-700 border-emerald-200' },
+      '뷰티/문화': { emoji: '✨', badge: 'bg-pink-50 text-pink-700 border-pink-200' },
+      '기타': { emoji: '🎁', badge: 'bg-slate-100 text-slate-700 border-slate-200' }
+    };
+
+    const STATUS_META = {
+      unused: { label: '미사용', badge: 'bg-sky-50 text-sky-700 border-sky-200' },
+      used: { label: '사용완료', badge: 'bg-emerald-50 text-emerald-700 border-emerald-200' },
+      sold: { label: '판매완료', badge: 'bg-violet-50 text-violet-700 border-violet-200' },
+      expired: { label: '기간만료', badge: 'bg-slate-100 text-slate-500 border-slate-200' }
+    };
+
+    function formatDateStr(date) {
+      const y = date.getFullYear();
+      const m = String(date.getMonth() + 1).padStart(2, '0');
+      const d = String(date.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    function addDays(baseDate, days) {
+      const d = new Date(baseDate);
+      d.setDate(d.getDate() + days);
+      return formatDateStr(d);
+    }
+
+    function getMerchant(item) {
+      if (item.merchant && item.merchant.trim()) return item.merchant.trim();
+      const name = (item.name || '').trim();
+      const firstWord = name.split(/\s+/)[0];
+      return firstWord || '기타';
+    }
+
+    function getSampleData() {
+      const today = new Date();
+      return [
+        {
+          id: 'g_1',
+          name: '스타벅스 아이스 아메리카노 T',
+          merchant: '스타벅스',
+          amount: 4500,
+          category: '카페',
+          source: '설문조사',
+          status: 'unused',
+          soldPrice: null,
+          acquiredDate: addDays(today, -15),
+          expiryDate: addDays(today, 4),
+          code: '9001-4821-3310',
+          memo: '매장 결제 시 텀블러 할인 가능'
+        },
+        {
+          id: 'g_2',
+          name: '배달의민족 상품권 10,000원',
+          merchant: '배달의민족',
+          amount: 10000,
+          category: '배달/외식',
+          source: '블로그 체험단',
+          status: 'unused',
+          soldPrice: null,
+          acquiredDate: addDays(today, -8),
+          expiryDate: addDays(today, 22),
+          code: 'BM-7721-9045',
+          memo: '배민 앱 선물함 등록 완료'
+        },
+        {
+          id: 'g_3',
+          name: 'GS25 모바일 상품권 5,000원',
+          merchant: 'GS25',
+          amount: 5000,
+          category: '편의점',
+          source: '앱테크/만보기',
+          status: 'used',
+          soldPrice: null,
+          acquiredDate: addDays(today, -25),
+          expiryDate: addDays(today, 14),
+          code: '8820-1192-4401',
+          memo: '간식 구매에 사용'
+        },
+        {
+          id: 'g_4',
+          name: '올리브영 기프트카드 10,000원',
+          merchant: '올리브영',
+          amount: 10000,
+          category: '뷰티/문화',
+          source: '설문조사',
+          status: 'unused',
+          soldPrice: null,
+          acquiredDate: addDays(today, -3),
+          expiryDate: addDays(today, 45),
+          code: 'OY-5510-2093',
+          memo: '세일 기간에 맞춰 사용 예정'
+        },
+        {
+          id: 'g_5',
+          name: '신세계 상품권 20,000원',
+          merchant: '신세계/이마트',
+          amount: 20000,
+          category: '마트/백화점',
+          source: '카드/금융 이벤트',
+          status: 'sold',
+          soldPrice: 18400,
+          acquiredDate: addDays(today, -38),
+          expiryDate: addDays(today, 30),
+          code: '',
+          memo: '기프티콘 거래 앱에서 현금화'
+        },
+        {
+          id: 'g_6',
+          name: 'CU 바나나맛 우유',
+          merchant: 'CU',
+          amount: 1700,
+          category: '편의점',
+          source: '출석체크 리워드',
+          status: 'expired',
+          soldPrice: null,
+          acquiredDate: addDays(today, -65),
+          expiryDate: addDays(today, -5),
+          code: '3312-9981-0021',
+          memo: '기한 놓쳐서 만료됨'
+        }
+      ];
+    }
+
+    let state = {
+      items: [],
+      activeTab: 'list',
+      statusFilter: 'all',
+      merchantFilter: 'all',
+      categoryFilter: 'all',
+      sourceFilter: 'all',
+      searchQuery: '',
+      sortBy: 'smart',
+      viewMode: 'card'
+    };
+
+    let sourceChartInstance = null;
+    let monthlyChartInstance = null;
+    let confirmCallback = null;
+    let activePayItemId = null;
+
+    function loadItems() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed)) {
+            state.items = parsed;
+            return;
+          }
+        }
+      } catch (e) {
+        // Ignore storage restrictions
+      }
+      state.items = getSampleData();
+      saveItems();
+    }
+
+    function saveItems() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state.items));
+      } catch (e) {
+        // Ignore storage restrictions
+      }
+    }
+
+    function formatWon(num) {
+      return Number(num || 0).toLocaleString('ko-KR') + '원';
+    }
+
+    function getDaysLeft(expiryDateStr) {
+      if (!expiryDateStr) return null;
+      const now = new Date();
+      const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      const [y, m, d] = expiryDateStr.split('-').map(Number);
+      const exp = new Date(y, m - 1, d);
+      return Math.round((exp - today) / (1000 * 60 * 60 * 24));
+    }
+
+    function isExpiringSoon(item) {
+      if (item.status !== 'unused') return false;
+      const diff = getDaysLeft(item.expiryDate);
+      return diff !== null && diff >= 0 && diff <= 7;
+    }
+
+    function getEffectiveStatus(item) {
+      if (item.status === 'unused') {
+        const diff = getDaysLeft(item.expiryDate);
+        if (diff !== null && diff < 0) return 'expired';
+      }
+      return item.status;
+    }
+
+    function getDdayBadge(item) {
+      const st = getEffectiveStatus(item);
+      if (st !== 'unused') return '';
+      const diff = getDaysLeft(item.expiryDate);
+      if (diff === null) return '';
+      if (diff === 0) return '<span class="px-1.5 py-0.5 text-[11px] font-bold rounded-full bg-rose-100 text-rose-700">D-Day</span>';
+      if (diff <= 7) return `<span class="px-1.5 py-0.5 text-[11px] font-bold rounded-full bg-amber-100 text-amber-700">D-${diff}</span>`;
+      return `<span class="px-1.5 py-0.5 text-[11px] font-medium rounded-full bg-slate-100 text-slate-600">D-${diff}</span>`;
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function showToast(message, type = 'success') {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      const bg = type === 'error' ? 'bg-rose-600' : 'bg-slate-900';
+      toast.className = `${bg} text-white text-xs sm:text-sm px-4 py-2.5 rounded-xl shadow-lg pointer-events-auto transition-opacity duration-300`;
+      toast.textContent = message;
+      container.appendChild(toast);
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        setTimeout(() => toast.remove(), 300);
+      }, 2400);
+    }
+
+    function copyText(text) {
+      if (!text) return;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => {
+          showToast('쿠폰 번호를 복사했습니다.');
+        }).catch(() => fallbackCopy(text));
+      } else {
+        fallbackCopy(text);
+      }
+    }
+
+    function fallbackCopy(text) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast('쿠폰 번호를 복사했습니다.');
+      } catch (e) {
+        showToast('복사에 실패했습니다.', 'error');
+      }
+      ta.remove();
+    }
+
+    function updateFilterDropdowns() {
+      const sourceSelect = document.getElementById('filter-source');
+      const currentSource = state.sourceFilter;
+      const sources = Array.from(new Set(state.items.map(i => i.source).filter(Boolean))).sort();
+      sourceSelect.innerHTML = '<option value="all">모든 부수입 출처</option>';
+      sources.forEach(src => {
+        const opt = document.createElement('option');
+        opt.value = src;
+        opt.textContent = src;
+        sourceSelect.appendChild(opt);
+      });
+      sourceSelect.value = sources.includes(currentSource) ? currentSource : 'all';
+      state.sourceFilter = sourceSelect.value;
+
+      const merchantSelect = document.getElementById('filter-merchant');
+      const currentMerchant = state.merchantFilter;
+      const merchantCounts = {};
+      state.items.forEach(i => {
+        const m = getMerchant(i);
+        merchantCounts[m] = (merchantCounts[m] || 0) + 1;
+      });
+      const merchants = Object.keys(merchantCounts).sort();
+      merchantSelect.innerHTML = '<option value="all">모든 사용처</option>';
+      merchants.forEach(m => {
+        const opt = document.createElement('option');
+        opt.value = m;
+        opt.textContent = `${m} (${merchantCounts[m]})`;
+        merchantSelect.appendChild(opt);
+      });
+      merchantSelect.value = merchants.includes(currentMerchant) ? currentMerchant : 'all';
+      state.merchantFilter = merchantSelect.value;
+    }
+
+    function renderKPIs() {
+      const totalAmount = state.items.reduce((sum, i) => sum + Number(i.amount || 0), 0);
+      const unusedItems = state.items.filter(i => getEffectiveStatus(i) === 'unused');
+      const unusedAmount = unusedItems.reduce((sum, i) => sum + Number(i.amount || 0), 0);
+      const expiringItems = state.items.filter(i => isExpiringSoon(i));
+      const expiringAmount = expiringItems.reduce((sum, i) => sum + Number(i.amount || 0), 0);
+
+      const usedAmount = state.items
+        .filter(i => getEffectiveStatus(i) === 'used')
+        .reduce((sum, i) => sum + Number(i.amount || 0), 0);
+      const soldAmount = state.items
+        .filter(i => getEffectiveStatus(i) === 'sold')
+        .reduce((sum, i) => sum + Number(i.soldPrice != null ? i.soldPrice : i.amount || 0), 0);
+
+      document.getElementById('kpi-total-amount').textContent = formatWon(totalAmount);
+      document.getElementById('kpi-total-count').textContent = `${state.items.length}건`;
+
+      document.getElementById('kpi-unused-amount').textContent = formatWon(unusedAmount);
+      document.getElementById('kpi-unused-count').textContent = `${unusedItems.length}건`;
+
+      document.getElementById('kpi-expiring-amount').textContent = formatWon(expiringAmount);
+      document.getElementById('kpi-expiring-count').textContent = `${expiringItems.length}건`;
+
+      document.getElementById('kpi-realized-amount').textContent = formatWon(usedAmount + soldAmount);
+      document.getElementById('kpi-realized-detail').innerHTML = `사용 ${formatWon(usedAmount)}<br/>판매 ${formatWon(soldAmount)}`;
+    }
+
+    function renderCharts() {
+      if (state.activeTab !== 'analytics') return;
+
+      const sourceMap = {};
+      state.items.forEach(item => {
+        const key = item.source || '기타';
+        sourceMap[key] = (sourceMap[key] || 0) + Number(item.amount || 0);
+      });
+      const sourceLabels = Object.keys(sourceMap);
+      const sourceValues = Object.values(sourceMap);
+      const palette = ['#10b981', '#0ea5e9', '#8b5cf6', '#f59e0b', '#ec4899', '#64748b'];
+
+      const srcCtx = document.getElementById('sourceChart').getContext('2d');
+      if (sourceChartInstance) sourceChartInstance.destroy();
+      sourceChartInstance = new Chart(srcCtx, {
+        type: 'doughnut',
+        data: {
+          labels: sourceLabels.length ? sourceLabels : ['데이터 없음'],
+          datasets: [{
+            data: sourceValues.length ? sourceValues : [1],
+            backgroundColor: sourceValues.length ? sourceLabels.map((_, idx) => palette[idx % palette.length]) : ['#e2e8f0'],
+            borderWidth: 2,
+            borderColor: '#ffffff'
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          cutout: '62%',
+          plugins: {
+            legend: {
+              position: 'right',
+              labels: { boxWidth: 12, font: { size: 12 } }
+            },
+            tooltip: {
+              callbacks: {
+                label: (ctx) => sourceValues.length ? ` ${ctx.label}: ${formatWon(ctx.raw)}` : ' 내역을 추가해 주세요'
+              }
+            }
+          }
+        }
+      });
+
+      const monthMap = {};
+      state.items.forEach(item => {
+        if (!item.acquiredDate) return;
+        const ym = item.acquiredDate.slice(0, 7);
+        monthMap[ym] = (monthMap[ym] || 0) + Number(item.amount || 0);
+      });
+      const months = Object.keys(monthMap).sort();
+      const monthValues = months.map(m => monthMap[m]);
+
+      const monCtx = document.getElementById('monthlyChart').getContext('2d');
+      if (monthlyChartInstance) monthlyChartInstance.destroy();
+      monthlyChartInstance = new Chart(monCtx, {
+        type: 'bar',
+        data: {
+          labels: months.length ? months : ['데이터 없음'],
+          datasets: [{
+            label: '획득 금액',
+            data: monthValues.length ? monthValues : [0],
+            backgroundColor: '#10b981',
+            borderRadius: 6,
+            maxBarThickness: 40
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              callbacks: {
+                label: (ctx) => ` ${formatWon(ctx.raw)}`
+              }
+            }
+          },
+          scales: {
+            y: {
+              beginAtZero: true,
+              ticks: {
+                callback: (val) => val >= 1000 ? `${(val / 1000).toLocaleString()}천` : val
+              },
+              grid: { color: '#f1f5f9' }
+            },
+            x: {
+              grid: { display: false }
+            }
+          }
+        }
+      });
+
+      const catMap = {};
+      Object.keys(CATEGORY_META).forEach(k => { catMap[k] = { count: 0, amount: 0 }; });
+      state.items.forEach(i => {
+        const k = catMap[i.category] ? i.category : '기타';
+        catMap[k].count += 1;
+        catMap[k].amount += Number(i.amount || 0);
+      });
+      document.getElementById('category-breakdown').innerHTML = Object.entries(catMap).map(([k, v]) => {
+        const meta = CATEGORY_META[k];
+        return `
+          <div class="p-3 rounded-xl border border-slate-200/80 bg-slate-50/50">
+            <div class="text-xs font-medium text-slate-600">${meta.emoji} ${escapeHtml(k)}</div>
+            <div class="text-sm font-bold text-slate-900 tabular-nums mt-1">${formatWon(v.amount)}</div>
+            <div class="text-[11px] text-slate-400">${v.count}건</div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function getFilteredItems() {
+      const q = state.searchQuery.trim().toLowerCase();
+      let list = state.items.filter(item => {
+        const eff = getEffectiveStatus(item);
+        if (state.statusFilter === 'expiring') {
+          if (!isExpiringSoon(item)) return false;
+        } else if (state.statusFilter !== 'all') {
+          if (eff !== state.statusFilter) return false;
+        }
+        if (state.merchantFilter !== 'all' && getMerchant(item) !== state.merchantFilter) return false;
+        if (state.categoryFilter !== 'all' && item.category !== state.categoryFilter) return false;
+        if (state.sourceFilter !== 'all' && item.source !== state.sourceFilter) return false;
+        if (q) {
+          const hay = `${item.name} ${getMerchant(item)} ${item.source} ${item.memo || ''} ${item.category}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+
+      list.sort((a, b) => {
+        if (state.sortBy === 'smart') {
+          const rank = (it) => getEffectiveStatus(it) === 'unused' ? 0 : 1;
+          const rDiff = rank(a) - rank(b);
+          if (rDiff !== 0) return rDiff;
+          return (a.expiryDate || '9999-12-31').localeCompare(b.expiryDate || '9999-12-31');
+        }
+        if (state.sortBy === 'expiry-asc') {
+          return (a.expiryDate || '9999-12-31').localeCompare(b.expiryDate || '9999-12-31');
+        }
+        if (state.sortBy === 'acquired-desc') {
+          return (b.acquiredDate || '').localeCompare(a.acquiredDate || '');
+        }
+        if (state.sortBy === 'amount-desc') {
+          return Number(b.amount) - Number(a.amount);
+        }
+        if (state.sortBy === 'amount-asc') {
+          return Number(a.amount) - Number(b.amount);
+        }
+        return 0;
+      });
+
+      return list;
+    }
+
+    function renderNavigationAndFilters() {
+      const navList = document.getElementById('nav-list');
+      const navAnalytics = document.getElementById('nav-analytics');
+      const isList = state.activeTab === 'list';
+
+      navList.className = isList
+        ? 'px-2.5 sm:px-3 py-1.5 rounded-md text-xs font-semibold bg-white text-slate-900 shadow-xs transition-colors'
+        : 'px-2.5 sm:px-3 py-1.5 rounded-md text-xs font-medium text-slate-600 hover:text-slate-900 transition-colors';
+      navAnalytics.className = !isList
+        ? 'px-2.5 sm:px-3 py-1.5 rounded-md text-xs font-semibold bg-white text-slate-900 shadow-xs transition-colors'
+        : 'px-2.5 sm:px-3 py-1.5 rounded-md text-xs font-medium text-slate-600 hover:text-slate-900 transition-colors';
+
+      document.getElementById('panel-list').classList.toggle('hidden', !isList);
+      document.getElementById('panel-analytics').classList.toggle('hidden', isList);
+
+      document.querySelectorAll('.status-tab').forEach(btn => {
+        const active = btn.dataset.status === state.statusFilter;
+        btn.className = active
+          ? 'status-tab px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-900 text-white transition-colors whitespace-nowrap'
+          : 'status-tab px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-600 hover:bg-slate-100 transition-colors whitespace-nowrap';
+      });
+
+      const viewMap = {
+        card: document.getElementById('view-card'),
+        group: document.getElementById('view-group'),
+        table: document.getElementById('view-table')
+      };
+      Object.entries(viewMap).forEach(([mode, btn]) => {
+        btn.className = state.viewMode === mode
+          ? 'px-2 py-1 rounded-md text-xs font-semibold bg-white text-slate-900 shadow-xs flex items-center gap-1'
+          : 'px-2 py-1 rounded-md text-xs font-medium text-slate-500 hover:text-slate-700 flex items-center gap-1';
+      });
+
+      const hasFilter = state.statusFilter !== 'all' || state.merchantFilter !== 'all' || state.categoryFilter !== 'all' || state.sourceFilter !== 'all' || state.searchQuery.trim() !== '';
+      document.getElementById('btn-reset-filters').classList.toggle('hidden', !hasFilter);
+    }
+
+    function renderList() {
+      const list = getFilteredItems();
+      const totalFilteredVal = list.reduce((s, i) => s + Number(i.amount || 0), 0);
+      document.getElementById('filtered-summary').textContent = `검색 결과 ${list.length}건 · 합계 ${formatWon(totalFilteredVal)}`;
+
+      const container = document.getElementById('items-container');
+      if (list.length === 0) {
+        container.innerHTML = `
+          <div class="py-10 text-center space-y-2">
+            <div class="w-11 h-11 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mx-auto">
+              <i data-lucide="inbox" class="w-5 h-5"></i>
+            </div>
+            <p class="text-sm font-medium text-slate-600">조건에 맞는 기프티콘 내역이 없습니다.</p>
+            <p class="text-xs text-slate-400">새 기프티콘을 등록하거나 필터 조건을 변경해 보세요.</p>
+          </div>
+        `;
+        lucide.createIcons();
+        return;
+      }
+
+      if (state.viewMode === 'card') {
+        container.innerHTML = `<div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">${list.map(renderCard).join('')}</div>`;
+      } else if (state.viewMode === 'group') {
+        const groups = {};
+        list.forEach(item => {
+          const m = getMerchant(item);
+          if (!groups[m]) groups[m] = [];
+          groups[m].push(item);
+        });
+        const sortedMerchants = Object.keys(groups).sort((a, b) => {
+          const aUnused = groups[a].filter(i => getEffectiveStatus(i) === 'unused').length;
+          const bUnused = groups[b].filter(i => getEffectiveStatus(i) === 'unused').length;
+          if (bUnused !== aUnused) return bUnused - aUnused;
+          return a.localeCompare(b, 'ko');
+        });
+        container.innerHTML = `<div class="space-y-4">${sortedMerchants.map(m => {
+          const items = groups[m];
+          const sum = items.reduce((s, i) => s + Number(i.amount || 0), 0);
+          const unusedSum = items.filter(i => getEffectiveStatus(i) === 'unused').reduce((s, i) => s + Number(i.amount || 0), 0);
+          return `
+            <div class="rounded-xl border border-slate-200/90 bg-slate-50/40 p-3 space-y-2.5">
+              <div class="flex items-center justify-between gap-2 flex-wrap">
+                <div class="flex items-center gap-2">
+                  <span class="text-sm font-bold text-slate-900">${escapeHtml(m)}</span>
+                  <span class="text-xs font-medium px-2 py-0.5 rounded-full bg-white border border-slate-200 text-slate-600">${items.length}건</span>
+                </div>
+                <div class="text-xs text-slate-500 tabular-nums">
+                  ${unusedSum > 0 ? `<span class="font-semibold text-sky-700 mr-2">미사용 ${formatWon(unusedSum)}</span>` : ''}
+                  <span>총 ${formatWon(sum)}</span>
+                </div>
+              </div>
+              <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
+                ${items.map(renderCard).join('')}
+              </div>
+            </div>
+          `;
+        }).join('')}</div>`;
+      } else {
+        container.innerHTML = `
+          <div class="overflow-x-auto -mx-3 sm:mx-0">
+            <table class="w-full text-left border-collapse min-w-[760px]">
+              <thead>
+                <tr class="border-b border-slate-200 text-xs font-semibold text-slate-500">
+                  <th class="py-2 px-3">상품명</th>
+                  <th class="py-2 px-3">사용처</th>
+                  <th class="py-2 px-3">카테고리</th>
+                  <th class="py-2 px-3">출처</th>
+                  <th class="py-2 px-3 text-right">금액</th>
+                  <th class="py-2 px-3">유효기간</th>
+                  <th class="py-2 px-3">상태</th>
+                  <th class="py-2 px-3 text-right">관리</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100 text-sm">
+                ${list.map(renderTableRow).join('')}
+              </tbody>
+            </table>
+          </div>
+        `;
+      }
+      lucide.createIcons();
+    }
+
+    function renderCard(item) {
+      const cat = CATEGORY_META[item.category] || CATEGORY_META['기타'];
+      const eff = getEffectiveStatus(item);
+      const st = STATUS_META[eff] || STATUS_META.unused;
+      const dday = getDdayBadge(item);
+      const merchant = getMerchant(item);
+      const isDimmed = eff === 'used' || eff === 'expired';
+
+      return `
+        <article class="rounded-xl border ${isExpiringSoon(item) ? 'border-amber-300 bg-amber-50/20' : 'border-slate-200 bg-white'} p-3.5 flex flex-col justify-between gap-2.5 transition-shadow hover:shadow-sm ${isDimmed ? 'opacity-75' : ''}">
+          <div class="space-y-2">
+            <div class="flex items-start justify-between gap-2">
+              <div class="flex items-center gap-1 flex-wrap">
+                <button type="button" data-action="filter-merchant" data-merchant="${escapeHtml(merchant)}" class="inline-flex items-center gap-1 px-1.5 py-0.5 text-[11px] font-semibold rounded-md border ${cat.badge} hover:opacity-80" title="이 사용처만 보기">
+                  <span>${cat.emoji}</span>
+                  <span>${escapeHtml(merchant)}</span>
+                </button>
+                <span class="inline-flex items-center px-1.5 py-0.5 text-[11px] font-semibold rounded-md border ${st.badge}">
+                  ${st.label}
+                </span>
+                ${dday}
+              </div>
+              <div class="flex items-center gap-0.5 shrink-0">
+                <button type="button" data-action="edit" data-id="${item.id}" class="p-1 text-slate-400 hover:text-slate-700 rounded-md hover:bg-slate-100" title="수정">
+                  <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                </button>
+                <button type="button" data-action="delete" data-id="${item.id}" class="p-1 text-slate-400 hover:text-rose-600 rounded-md hover:bg-rose-50" title="삭제">
+                  <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                </button>
+              </div>
+            </div>
+
+            <div class="flex items-baseline justify-between gap-2">
+              <h3 class="font-bold text-slate-900 text-sm leading-snug truncate ${eff === 'expired' ? 'line-through text-slate-500' : ''}">${escapeHtml(item.name)}</h3>
+              <div class="text-right shrink-0">
+                <span class="text-base font-bold text-emerald-700 tabular-nums">${formatWon(item.amount)}</span>
+                ${eff === 'sold' && item.soldPrice != null ? `<div class="text-[11px] font-medium text-violet-600 tabular-nums">판매 ${formatWon(item.soldPrice)}</div>` : ''}
+              </div>
+            </div>
+
+            <div class="text-xs text-slate-500 space-y-1">
+              <div class="flex items-center justify-between">
+                <span>출처: <strong class="text-slate-700 font-medium">${escapeHtml(item.source)}</strong></span>
+                <span class="tabular-nums">만료 ${escapeHtml(item.expiryDate)}</span>
+              </div>
+              ${item.code ? `
+                <div class="flex items-center justify-between bg-slate-50 px-2 py-1 rounded-md border border-slate-100">
+                  <span class="font-mono text-[11px] text-slate-700 truncate">${escapeHtml(item.code)}</span>
+                  <div class="flex items-center gap-2 shrink-0">
+                    <button type="button" data-action="pay" data-id="${item.id}" class="text-[11px] font-semibold text-emerald-700 hover:text-emerald-800">결제창</button>
+                    <button type="button" data-action="copy" data-code="${escapeHtml(item.code)}" class="text-[11px] font-medium text-sky-600 hover:text-sky-700">복사</button>
+                  </div>
+                </div>
+              ` : ''}
+              ${item.memo ? `<p class="text-slate-400 truncate">${escapeHtml(item.memo)}</p>` : ''}
+            </div>
+          </div>
+
+          <div class="pt-2 border-t border-slate-100 flex items-center gap-1.5">
+            ${eff === 'unused' ? `
+              <button type="button" data-action="mark-used" data-id="${item.id}" class="flex-1 py-1.5 px-2 text-xs font-semibold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 rounded-lg transition-colors">사용완료</button>
+              <button type="button" data-action="mark-sold" data-id="${item.id}" class="flex-1 py-1.5 px-2 text-xs font-semibold text-violet-700 bg-violet-50 hover:bg-violet-100 rounded-lg transition-colors">판매완료</button>
+            ` : `
+              <button type="button" data-action="mark-unused" data-id="${item.id}" class="flex-1 py-1.5 px-2 text-xs font-medium text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-lg transition-colors">미사용으로 되돌리기</button>
+            `}
+          </div>
+        </article>
+      `;
+    }
+
+    function renderTableRow(item) {
+      const cat = CATEGORY_META[item.category] || CATEGORY_META['기타'];
+      const eff = getEffectiveStatus(item);
+      const st = STATUS_META[eff] || STATUS_META.unused;
+      const dday = getDdayBadge(item);
+      const merchant = getMerchant(item);
+
+      return `
+        <tr class="hover:bg-slate-50/80">
+          <td class="py-2.5 px-3">
+            <div class="font-semibold text-slate-900">${escapeHtml(item.name)}</div>
+            ${item.memo ? `<div class="text-xs text-slate-400 truncate max-w-[200px]">${escapeHtml(item.memo)}</div>` : ''}
+          </td>
+          <td class="py-2.5 px-3 whitespace-nowrap font-medium text-slate-700">${escapeHtml(merchant)}</td>
+          <td class="py-2.5 px-3 whitespace-nowrap">
+            <span class="inline-flex items-center gap-1 px-2 py-0.5 text-xs rounded-md border ${cat.badge}">${cat.emoji} ${escapeHtml(item.category)}</span>
+          </td>
+          <td class="py-2.5 px-3 text-slate-600 whitespace-nowrap">${escapeHtml(item.source)}</td>
+          <td class="py-2.5 px-3 text-right font-bold text-slate-900 tabular-nums whitespace-nowrap">
+            ${formatWon(item.amount)}
+            ${eff === 'sold' && item.soldPrice != null ? `<div class="text-[11px] font-normal text-violet-600">판매 ${formatWon(item.soldPrice)}</div>` : ''}
+          </td>
+          <td class="py-2.5 px-3 whitespace-nowrap">
+            <div class="flex items-center gap-1.5">
+              <span class="text-slate-600 tabular-nums">${escapeHtml(item.expiryDate)}</span>
+              ${dday}
+            </div>
+          </td>
+          <td class="py-2.5 px-3 whitespace-nowrap">
+            <span class="inline-flex items-center px-2 py-0.5 text-xs font-semibold rounded-md border ${st.badge}">${st.label}</span>
+          </td>
+          <td class="py-2.5 px-3 text-right whitespace-nowrap">
+            <div class="inline-flex items-center gap-1">
+              ${item.code ? `<button type="button" data-action="pay" data-id="${item.id}" class="px-2 py-1 text-xs font-medium text-emerald-700 bg-emerald-50 hover:bg-emerald-100 rounded-md">결제창</button>` : ''}
+              ${item.code ? `<button type="button" data-action="copy" data-code="${escapeHtml(item.code)}" class="p-1.5 text-sky-600 hover:bg-sky-50 rounded-md" title="쿠폰번호 복사"><i data-lucide="copy" class="w-3.5 h-3.5"></i></button>` : ''}
+              ${eff === 'unused' ? `<button type="button" data-action="mark-used" data-id="${item.id}" class="px-2 py-1 text-xs font-semibold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 rounded-md">사용</button>` : ''}
+              <button type="button" data-action="edit" data-id="${item.id}" class="p-1.5 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-md" title="수정"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>
+              <button type="button" data-action="delete" data-id="${item.id}" class="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-md" title="삭제"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+            </div>
+          </td>
+        </tr>
+      `;
+    }
+
+    function renderAll() {
+      updateFilterDropdowns();
+      renderKPIs();
+      renderNavigationAndFilters();
+      renderList();
+      renderCharts();
+    }
+
+    function openItemModal(item = null) {
+      const modal = document.getElementById('item-modal');
+      const title = document.getElementById('modal-title');
+      const todayStr = formatDateStr(new Date());
+      document.getElementById('quick-presets-wrap').classList.toggle('hidden', Boolean(item));
+
+      if (item) {
+        title.textContent = '기프티콘 수정';
+        document.getElementById('form-id').value = item.id;
+        document.getElementById('form-name').value = item.name;
+        document.getElementById('form-merchant').value = getMerchant(item);
+        document.getElementById('form-amount').value = item.amount;
+        document.getElementById('form-category').value = item.category;
+        document.getElementById('form-source').value = item.source;
+        document.getElementById('form-status').value = item.status;
+        document.getElementById('form-sold-price').value = item.soldPrice != null ? item.soldPrice : '';
+        document.getElementById('form-acquired').value = item.acquiredDate || todayStr;
+        document.getElementById('form-expiry').value = item.expiryDate || todayStr;
+        document.getElementById('form-code').value = item.code || '';
+        document.getElementById('form-memo').value = item.memo || '';
+      } else {
+        title.textContent = '기프티콘 등록';
+        document.getElementById('item-form').reset();
+        document.getElementById('form-id').value = '';
+        document.getElementById('form-acquired').value = todayStr;
+        document.getElementById('form-expiry').value = addDays(new Date(), 30);
+      }
+
+      toggleSoldPriceField();
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeItemModal() {
+      const modal = document.getElementById('item-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function toggleSoldPriceField() {
+      const st = document.getElementById('form-status').value;
+      document.getElementById('sold-price-wrap').classList.toggle('hidden', st !== 'sold');
+    }
+
+    function openPayModal(item) {
+      activePayItemId = item.id;
+      const cat = CATEGORY_META[item.category] || CATEGORY_META['기타'];
+      document.getElementById('pay-category-badge').textContent = `${cat.emoji} ${getMerchant(item)} · ${item.source}`;
+      document.getElementById('pay-item-name').textContent = item.name;
+      document.getElementById('pay-item-amount').textContent = formatWon(item.amount);
+      document.getElementById('pay-item-expiry').textContent = `유효기간: ${item.expiryDate}`;
+      document.getElementById('pay-code-text').textContent = item.code || '번호 없음';
+      document.getElementById('pay-item-memo').textContent = item.memo || '';
+
+      const barsEl = document.getElementById('pay-barcode-bars');
+      const codeStr = item.code || '1234567890';
+      const bars = [];
+      for (let i = 0; i < 36; i++) {
+        const charCode = codeStr.charCodeAt(i % codeStr.length);
+        const w = (charCode % 3 === 0) ? 'w-1' : 'w-0.5';
+        bars.push(`<span class="${w} bg-slate-900 rounded-xs"></span>`);
+      }
+      barsEl.innerHTML = bars.join('');
+
+      const eff = getEffectiveStatus(item);
+      document.getElementById('btn-pay-used').classList.toggle('hidden', eff !== 'unused');
+
+      const modal = document.getElementById('pay-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closePayModal() {
+      const modal = document.getElementById('pay-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      activePayItemId = null;
+    }
+
+    function openSellModal(item) {
+      document.getElementById('sell-item-id').value = item.id;
+      document.getElementById('sell-item-name').textContent = `${item.name} (액면가 ${formatWon(item.amount)})`;
+      document.getElementById('sell-price-input').value = Math.round(Number(item.amount) * 0.9);
+      const modal = document.getElementById('sell-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeSellModal() {
+      const modal = document.getElementById('sell-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function openConfirmModal(title, message, onConfirm) {
+      document.getElementById('confirm-title').textContent = title;
+      document.getElementById('confirm-message').textContent = message;
+      confirmCallback = onConfirm;
+      const modal = document.getElementById('confirm-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeConfirmModal() {
+      const modal = document.getElementById('confirm-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      confirmCallback = null;
+    }
+
+    function exportCSV() {
+      const headers = ['상품명', '사용처', '카테고리', '부수입출처', '액면가', '판매가', '상태', '획득일', '유효기간', '쿠폰번호', '메모'];
+      const rows = state.items.map(i => {
+        const eff = getEffectiveStatus(i);
+        const stLabel = (STATUS_META[eff] || STATUS_META.unused).label;
+        return [
+          i.name,
+          getMerchant(i),
+          i.category,
+          i.source,
+          i.amount,
+          i.soldPrice != null ? i.soldPrice : '',
+          stLabel,
+          i.acquiredDate,
+          i.expiryDate,
+          i.code || '',
+          i.memo || ''
+        ].map(v => `"${String(v).replace(/"/g, '""')}"`).join(',');
+      });
+      const csv = '\uFEFF' + [headers.join(','), ...rows].join('\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `gifticon_income_${formatDateStr(new Date())}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('CSV 파일을 다운로드했습니다.');
+    }
+
+    function exportJSON() {
+      const blob = new Blob([JSON.stringify(state.items, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `gifticon_backup_${formatDateStr(new Date())}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('JSON 백업 파일을 저장했습니다.');
+    }
+
+    function initEvents() {
+      document.getElementById('nav-list').addEventListener('click', () => {
+        state.activeTab = 'list';
+        renderNavigationAndFilters();
+      });
+      document.getElementById('nav-analytics').addEventListener('click', () => {
+        state.activeTab = 'analytics';
+        renderNavigationAndFilters();
+        renderCharts();
+      });
+
+      document.getElementById('btn-open-add').addEventListener('click', () => openItemModal());
+      document.getElementById('btn-fab-add').addEventListener('click', () => openItemModal());
+      document.getElementById('btn-close-modal').addEventListener('click', closeItemModal);
+      document.getElementById('btn-cancel-modal').addEventListener('click', closeItemModal);
+      document.getElementById('form-status').addEventListener('change', toggleSoldPriceField);
+
+      document.querySelectorAll('.preset-chip').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const data = JSON.parse(btn.dataset.preset);
+          document.getElementById('form-name').value = data.name;
+          document.getElementById('form-merchant').value = data.merchant;
+          document.getElementById('form-amount').value = data.amount;
+          document.getElementById('form-category').value = data.category;
+        });
+      });
+
+      document.querySelectorAll('.expiry-quick').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const days = Number(btn.dataset.addDays);
+          const baseStr = document.getElementById('form-acquired').value || formatDateStr(new Date());
+          const [y, m, d] = baseStr.split('-').map(Number);
+          document.getElementById('form-expiry').value = addDays(new Date(y, m - 1, d), days);
+        });
+      });
+
+      document.getElementById('item-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const id = document.getElementById('form-id').value;
+        const status = document.getElementById('form-status').value;
+        const soldVal = document.getElementById('form-sold-price').value;
+        const payload = {
+          id: id || `g_${Date.now()}`,
+          name: document.getElementById('form-name').value.trim(),
+          merchant: document.getElementById('form-merchant').value.trim(),
+          amount: Number(document.getElementById('form-amount').value || 0),
+          category: document.getElementById('form-category').value,
+          source: document.getElementById('form-source').value.trim(),
+          status,
+          soldPrice: status === 'sold' && soldVal !== '' ? Number(soldVal) : null,
+          acquiredDate: document.getElementById('form-acquired').value,
+          expiryDate: document.getElementById('form-expiry').value,
+          code: document.getElementById('form-code').value.trim(),
+          memo: document.getElementById('form-memo').value.trim()
+        };
+
+        if (id) {
+          const idx = state.items.findIndex(i => i.id === id);
+          if (idx !== -1) state.items[idx] = payload;
+          showToast('기프티콘 내역을 수정했습니다.');
+        } else {
+          state.items.unshift(payload);
+          showToast('새 기프티콘을 등록했습니다.');
+        }
+        saveItems();
+        closeItemModal();
+        renderAll();
+      });
+
+      document.getElementById('status-tabs').addEventListener('click', (e) => {
+        const btn = e.target.closest('.status-tab');
+        if (!btn) return;
+        state.statusFilter = btn.dataset.status;
+        renderNavigationAndFilters();
+        renderList();
+      });
+
+      document.getElementById('kpi-unused-card').addEventListener('click', () => {
+        state.activeTab = 'list';
+        state.statusFilter = 'unused';
+        renderNavigationAndFilters();
+        renderList();
+      });
+
+      document.getElementById('kpi-expiring-card').addEventListener('click', () => {
+        state.activeTab = 'list';
+        state.statusFilter = 'expiring';
+        renderNavigationAndFilters();
+        renderList();
+      });
+
+      document.getElementById('view-card').addEventListener('click', () => {
+        state.viewMode = 'card';
+        renderNavigationAndFilters();
+        renderList();
+      });
+      document.getElementById('view-group').addEventListener('click', () => {
+        state.viewMode = 'group';
+        renderNavigationAndFilters();
+        renderList();
+      });
+      document.getElementById('view-table').addEventListener('click', () => {
+        state.viewMode = 'table';
+        renderNavigationAndFilters();
+        renderList();
+      });
+
+      document.getElementById('search-input').addEventListener('input', (e) => {
+        state.searchQuery = e.target.value;
+        renderNavigationAndFilters();
+        renderList();
+      });
+
+      document.getElementById('filter-merchant').addEventListener('change', (e) => {
+        state.merchantFilter = e.target.value;
+        renderNavigationAndFilters();
+        renderList();
+      });
+
+      document.getElementById('filter-category').addEventListener('change', (e) => {
+        state.categoryFilter = e.target.value;
+        renderNavigationAndFilters();
+        renderList();
+      });
+
+      document.getElementById('filter-source').addEventListener('change', (e) => {
+        state.sourceFilter = e.target.value;
+        renderNavigationAndFilters();
+        renderList();
+      });
+
+      document.getElementById('sort-select').addEventListener('change', (e) => {
+        state.sortBy = e.target.value;
+        renderList();
+      });
+
+      document.getElementById('btn-reset-filters').addEventListener('click', () => {
+        state.statusFilter = 'all';
+        state.merchantFilter = 'all';
+        state.categoryFilter = 'all';
+        state.sourceFilter = 'all';
+        state.searchQuery = '';
+        document.getElementById('search-input').value = '';
+        document.getElementById('filter-merchant').value = 'all';
+        document.getElementById('filter-category').value = 'all';
+        document.getElementById('filter-source').value = 'all';
+        renderNavigationAndFilters();
+        renderList();
+      });
+
+      // Delegated item actions
+      document.getElementById('items-container').addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-action]');
+        if (!btn) return;
+        const action = btn.dataset.action;
+        const id = btn.dataset.id;
+
+        if (action === 'copy') {
+          copyText(btn.dataset.code);
+          return;
+        }
+        if (action === 'filter-merchant') {
+          state.merchantFilter = btn.dataset.merchant;
+          document.getElementById('filter-merchant').value = state.merchantFilter;
+          renderNavigationAndFilters();
+          renderList();
+          return;
+        }
+
+        const item = state.items.find(i => i.id === id);
+        if (!item) return;
+
+        if (action === 'pay') {
+          openPayModal(item);
+        } else if (action === 'edit') {
+          openItemModal(item);
+        } else if (action === 'delete') {
+          openConfirmModal('기프티콘 삭제', `'${item.name}' 내역을 삭제할까요?`, () => {
+            state.items = state.items.filter(i => i.id !== id);
+            saveItems();
+            renderAll();
+            showToast('내역을 삭제했습니다.');
+          });
+        } else if (action === 'mark-used') {
+          item.status = 'used';
+          item.soldPrice = null;
+          saveItems();
+          renderAll();
+          showToast('사용완료로 변경했습니다.');
+        } else if (action === 'mark-sold') {
+          openSellModal(item);
+        } else if (action === 'mark-unused') {
+          item.status = 'unused';
+          item.soldPrice = null;
+          saveItems();
+          renderAll();
+          showToast('미사용 상태로 되돌렸습니다.');
+        }
+      });
+
+      // Pay modal
+      document.getElementById('btn-close-pay').addEventListener('click', closePayModal);
+      document.getElementById('btn-pay-copy').addEventListener('click', () => {
+        const item = state.items.find(i => i.id === activePayItemId);
+        if (item && item.code) copyText(item.code);
+      });
+      document.getElementById('btn-pay-used').addEventListener('click', () => {
+        const item = state.items.find(i => i.id === activePayItemId);
+        if (item) {
+          item.status = 'used';
+          item.soldPrice = null;
+          saveItems();
+          renderAll();
+          showToast('사용완료로 변경했습니다.');
+        }
+        closePayModal();
+      });
+
+      // Sell modal
+      document.getElementById('btn-close-sell').addEventListener('click', closeSellModal);
+      document.getElementById('btn-cancel-sell').addEventListener('click', closeSellModal);
+      document.getElementById('sell-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const id = document.getElementById('sell-item-id').value;
+        const price = Number(document.getElementById('sell-price-input').value || 0);
+        const item = state.items.find(i => i.id === id);
+        if (item) {
+          item.status = 'sold';
+          item.soldPrice = price;
+          saveItems();
+          renderAll();
+          showToast(`판매완료(${formatWon(price)})로 처리했습니다.`);
+        }
+        closeSellModal();
+      });
+
+      // Export & Backup
+      document.getElementById('btn-export-csv').addEventListener('click', exportCSV);
+      document.getElementById('btn-backup-modal').addEventListener('click', () => {
+        const modal = document.getElementById('backup-modal');
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+      });
+      document.getElementById('btn-close-backup').addEventListener('click', () => {
+        const modal = document.getElementById('backup-modal');
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      });
+      document.getElementById('btn-download-json').addEventListener('click', exportJSON);
+
+      document.getElementById('input-import-json').addEventListener('change', (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          try {
+            const parsed = JSON.parse(ev.target.result);
+            if (!Array.isArray(parsed)) throw new Error('Invalid format');
+            state.items = parsed;
+            saveItems();
+            renderAll();
+            document.getElementById('backup-modal').classList.add('hidden');
+            document.getElementById('backup-modal').classList.remove('flex');
+            showToast(`${parsed.length}건의 데이터를 불러왔습니다.`);
+          } catch (err) {
+            showToast('올바른 JSON 백업 파일이 아닙니다.', 'error');
+          }
+          e.target.value = '';
+        };
+        reader.readAsText(file);
+      });
+
+      document.getElementById('btn-restore-sample').addEventListener('click', () => {
+        openConfirmModal('샘플 데이터 복원', '현재 내역이 기본 샘플 데이터로 대체됩니다. 계속할까요?', () => {
+          state.items = getSampleData();
+          saveItems();
+          renderAll();
+          document.getElementById('backup-modal').classList.add('hidden');
+          document.getElementById('backup-modal').classList.remove('flex');
+          showToast('샘플 데이터를 복원했습니다.');
+        });
+      });
+
+      document.getElementById('btn-clear-all').addEventListener('click', () => {
+        openConfirmModal('전체 내역 비우기', '저장된 모든 기프티콘 내역을 삭제합니다. 이 작업은 되돌릴 수 없습니다.', () => {
+          state.items = [];
+          saveItems();
+          renderAll();
+          document.getElementById('backup-modal').classList.add('hidden');
+          document.getElementById('backup-modal').classList.remove('flex');
+          showToast('모든 내역을 비웠습니다.');
+        });
+      });
+
+      document.getElementById('btn-confirm-cancel').addEventListener('click', closeConfirmModal);
+      document.getElementById('btn-confirm-ok').addEventListener('click', () => {
+        if (confirmCallback) confirmCallback();
+        closeConfirmModal();
+      });
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      loadItems();
+      initEvents();
+      renderAll();
+    });
+
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      });
+    }
+  </script>
+</body>
+</html>
