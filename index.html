@@ -500,6 +500,7 @@
     const STORAGE_KEY = 'gifticon_side_income_v1';
     const GDRIVE_CLIENT_ID_KEY = 'gifticon_gdrive_client_id_v1';
     const GDRIVE_SYNC_FILENAME = 'gifticon_cloud_sync.json';
+    const GDRIVE_TOKEN_KEY = 'gifticon_gdrive_token_v1';
     const CATEGORIES_STORAGE_KEY = 'gifticon_categories_v1';
 
     const DEFAULT_CATEGORY_TREE = [
@@ -779,12 +780,20 @@ ${payload}
           },
           body
         });
-        if (!res.ok) throw new Error('Drive upload failed');
+        if (!res.ok) {
+          const errText = await res.text().catch(() => '');
+          throw new Error(`HTTP ${res.status} ${errText.slice(0, 120)}`);
+        }
         const nowTime = new Date().toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' });
         updateDriveStatusUI(true, `마지막 동기화: ${nowTime}`);
         if (!silent) showToast('Google 드라이브에 저장했습니다.');
       } catch (err) {
-        if (!silent) showToast('드라이브 저장에 실패했습니다. 다시 로그인해 주세요.', 'error');
+        if (String(err).includes('401')) {
+          gdriveAccessToken = null;
+          try { localStorage.removeItem(GDRIVE_TOKEN_KEY); } catch (e) {}
+          updateDriveStatusUI(false, '세션 만료 · 다시 연결 필요');
+        }
+        if (!silent) showToast(`드라이브 저장 실패 (${err.message || '오류'})`, 'error');
       }
     }
 
@@ -836,6 +845,11 @@ ${payload}
         callback: async (resp) => {
           if (resp && resp.access_token) {
             gdriveAccessToken = resp.access_token;
+            const expiresIn = Number(resp.expires_in || 3500);
+            const expiresAt = Date.now() + (expiresIn - 60) * 1000;
+            try {
+              localStorage.setItem(GDRIVE_TOKEN_KEY, JSON.stringify({ token: gdriveAccessToken, expiresAt }));
+            } catch (e) {}
             updateDriveStatusUI(true, '연결됨');
             await pullFromGoogleDrive(false);
           } else {
@@ -843,7 +857,7 @@ ${payload}
           }
         }
       });
-      tokenClient.requestAccessToken({ prompt: 'consent' });
+      tokenClient.requestAccessToken({ prompt: '' });
     }
 
     function formatWon(num) {
@@ -2045,6 +2059,7 @@ ${payload}
       document.getElementById('btn-gdrive-pull').addEventListener('click', () => pullFromGoogleDrive(false));
       document.getElementById('btn-gdrive-disconnect').addEventListener('click', () => {
         gdriveAccessToken = null;
+        try { localStorage.removeItem(GDRIVE_TOKEN_KEY); } catch (e) {}
         updateDriveStatusUI(false, '연결 해제됨');
         showToast('Google 드라이브 연결을 해제했습니다.');
       });
@@ -2060,6 +2075,16 @@ ${payload}
       try {
         const savedCid = localStorage.getItem(GDRIVE_CLIENT_ID_KEY);
         if (savedCid) document.getElementById('gdrive-client-id').value = savedCid;
+        const savedTokRaw = localStorage.getItem(GDRIVE_TOKEN_KEY);
+        if (savedTokRaw) {
+          const parsedTok = JSON.parse(savedTokRaw);
+          if (parsedTok && parsedTok.token && parsedTok.expiresAt > Date.now()) {
+            gdriveAccessToken = parsedTok.token;
+            updateDriveStatusUI(true, '로그인 유지됨');
+          } else {
+            localStorage.removeItem(GDRIVE_TOKEN_KEY);
+          }
+        }
       } catch (e) {}
       loadCategories();
       loadItems();
