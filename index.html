@@ -11,6 +11,7 @@
   <meta name="apple-mobile-web-app-title" content="기프티콘 가계부" />
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23059669'/%3E%3Cpath d='M20 28h24v18a2 2 0 0 1-2 2H22a2 2 0 0 1-2-2V28zm-2-6h28v6H18v-6zm14 0v26m0-26c-3.5 0-6-2.2-6-5s2.5-4.5 5-3c1.5.9 1 3 1 8zm0 0c3.5 0 6-2.2 6-5s-2.5-4.5-5-3c-1.5.9-1 3-1 8z' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
   <title>기프티콘 부수입 가계부</title>
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
@@ -37,7 +38,7 @@
   <!-- Toast Container -->
   <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
 
-  <!-- Compact Header (No clipped title text on left) -->
+  <!-- Compact Header -->
   <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
     <div class="max-w-6xl mx-auto px-3 sm:px-6 h-14 flex items-center justify-between gap-2">
       <div class="flex items-center gap-2 shrink-0">
@@ -48,6 +49,7 @@
         <nav class="flex items-center bg-slate-100 p-0.5 rounded-lg shrink-0" aria-label="화면 전환">
           <button id="nav-list" type="button" class="px-2.5 sm:px-3 py-1.5 rounded-md text-xs font-semibold transition-colors">내 기프티콘</button>
           <button id="nav-analytics" type="button" class="px-2.5 sm:px-3 py-1.5 rounded-md text-xs font-medium transition-colors">통계 분석</button>
+          <button id="nav-settings" type="button" class="px-2.5 sm:px-3 py-1.5 rounded-md text-xs font-medium transition-colors">설정</button>
         </nav>
       </div>
 
@@ -133,25 +135,19 @@
         </div>
       </div>
 
-      <!-- Search & Filter Row (includes Merchant / 사용처 filter) -->
+      <!-- Search & Filter Row -->
       <div class="grid grid-cols-2 lg:grid-cols-5 gap-2">
         <div class="relative col-span-2 lg:col-span-1">
           <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
           <input id="search-input" type="text" placeholder="상품명, 사용처, 출처 검색..." class="w-full pl-8 pr-3 py-1.5 text-xs sm:text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500" />
         </div>
 
-        <select id="filter-merchant" class="w-full px-2.5 py-1.5 text-xs sm:text-sm border border-slate-200 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500">
-          <option value="all">모든 사용처</option>
+        <select id="filter-category" class="w-full px-2.5 py-1.5 text-xs sm:text-sm border border-slate-200 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500">
+          <option value="all">모든 1차 분류</option>
         </select>
 
-        <select id="filter-category" class="w-full px-2.5 py-1.5 text-xs sm:text-sm border border-slate-200 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500">
-          <option value="all">모든 카테고리</option>
-          <option value="카페">☕ 카페</option>
-          <option value="편의점">🏪 편의점</option>
-          <option value="배달/외식">🍔 배달/외식</option>
-          <option value="마트/백화점">🛒 마트/백화점</option>
-          <option value="뷰티/문화">✨ 뷰티/문화</option>
-          <option value="기타">🎁 기타</option>
+        <select id="filter-merchant" class="w-full px-2.5 py-1.5 text-xs sm:text-sm border border-slate-200 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500">
+          <option value="all">모든 사용처</option>
         </select>
 
         <select id="filter-source" class="w-full px-2.5 py-1.5 text-xs sm:text-sm border border-slate-200 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500">
@@ -202,8 +198,78 @@
       </div>
 
       <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 shadow-xs">
-        <h2 class="text-sm sm:text-base font-semibold text-slate-800 mb-3">카테고리별 누적 요약</h2>
+        <h2 class="text-sm sm:text-base font-semibold text-slate-800 mb-3">1차 분류별 누적 요약</h2>
         <div id="category-breakdown" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5"></div>
+      </div>
+    </section>
+
+    <!-- View 3: Settings Tab (2-Stage Category & Merchant Management) -->
+    <section id="panel-settings" class="hidden space-y-4">
+      <!-- Google Drive Cloud Sync Card -->
+      <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 shadow-xs space-y-3.5">
+        <div class="flex items-start justify-between gap-3 flex-wrap">
+          <div>
+            <div class="flex items-center gap-2">
+              <h2 class="text-base font-bold text-slate-900">Google 드라이브 클라우드 동기화</h2>
+              <span id="gdrive-status-badge" class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-500">미연결</span>
+            </div>
+            <p class="text-xs text-slate-500 mt-0.5">내 구글 드라이브(앱 전용 숨김 폴더)에 기프티콘 내역과 사용처 설정을 자동 백업·동기화합니다.</p>
+          </div>
+          <span id="gdrive-last-sync" class="text-[11px] text-slate-400"></span>
+        </div>
+
+        <div class="flex items-center gap-2 flex-wrap sm:flex-nowrap">
+          <input id="gdrive-client-id" type="text" placeholder="Google OAuth 클라이언트 ID (예: 123456-abc.apps.googleusercontent.com)" class="flex-1 min-w-[220px] px-3 py-2 text-xs sm:text-sm border border-slate-200 rounded-lg bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500" />
+          <button id="btn-save-client-id" type="button" class="px-3.5 py-2 text-xs sm:text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg shrink-0 transition-colors">ID 저장</button>
+        </div>
+
+        <div class="flex items-center gap-2 flex-wrap">
+          <button id="btn-gdrive-connect" type="button" class="inline-flex items-center gap-1.5 px-4 py-2 text-xs sm:text-sm font-semibold text-white bg-slate-900 hover:bg-slate-800 rounded-lg transition-colors">
+            <i data-lucide="cloud" class="w-4 h-4"></i>
+            <span>Google 로그인 및 드라이브 연결</span>
+          </button>
+
+          <div id="gdrive-actions-wrap" class="hidden flex items-center gap-2 flex-wrap">
+            <button id="btn-gdrive-push" type="button" class="inline-flex items-center gap-1 px-3 py-2 text-xs font-semibold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 rounded-lg transition-colors">
+              <i data-lucide="cloud-upload" class="w-3.5 h-3.5"></i>
+              <span>드라이브에 지금 저장</span>
+            </button>
+            <button id="btn-gdrive-pull" type="button" class="inline-flex items-center gap-1 px-3 py-2 text-xs font-semibold text-sky-700 bg-sky-50 hover:bg-sky-100 rounded-lg transition-colors">
+              <i data-lucide="cloud-download" class="w-3.5 h-3.5"></i>
+              <span>드라이브에서 불러오기</span>
+            </button>
+            <button id="btn-gdrive-disconnect" type="button" class="px-3 py-2 text-xs font-medium text-slate-500 hover:text-rose-600 rounded-lg transition-colors">연결 해제</button>
+          </div>
+        </div>
+      </div>
+      <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 shadow-xs space-y-4">
+        <div class="flex items-start justify-between gap-3 flex-wrap">
+          <div>
+            <h2 class="text-base font-bold text-slate-900">사용처 2단계 분류 설정</h2>
+            <p class="text-xs text-slate-500 mt-0.5">1차 분류(편의점·카페 등)와 2차 사용처(CU·GS25·스타벅스 등)를 미리 등록해 두면 기프티콘 등록 시 목록에서 바로 선택할 수 있어요.</p>
+          </div>
+          <button id="btn-reset-categories" type="button" class="px-3 py-1.5 text-xs font-medium text-slate-600 border border-slate-200 hover:bg-slate-50 rounded-lg shrink-0">기본값 복원</button>
+        </div>
+
+        <!-- Add New 1st-level Category -->
+        <form id="add-category-form" class="flex items-center gap-2 flex-wrap sm:flex-nowrap bg-slate-50 p-3 rounded-xl border border-slate-200/80">
+          <select id="new-cat-emoji" class="px-2.5 py-2 text-sm border border-slate-200 rounded-lg bg-white shrink-0" aria-label="아이콘 선택">
+            <option value="☕">☕</option>
+            <option value="🏪">🏪</option>
+            <option value="🍔">🍔</option>
+            <option value="🛒">🛒</option>
+            <option value="✨">✨</option>
+            <option value="🎬">🎬</option>
+            <option value="🍰">🍰</option>
+            <option value="🚕">🚕</option>
+            <option value="🎁">🎁</option>
+          </select>
+          <input id="new-cat-name" type="text" required placeholder="새 1차 분류 이름 (예: 베이커리, 교통/주유)" class="flex-1 min-w-[180px] px-3 py-2 text-sm border border-slate-200 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500" />
+          <button type="submit" class="px-4 py-2 text-xs sm:text-sm font-semibold text-white bg-emerald-600 hover:bg-emerald-700 rounded-lg shrink-0 transition-colors">1차 분류 추가</button>
+        </form>
+
+        <!-- Category & Merchant Cards -->
+        <div id="settings-categories-list" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
       </div>
     </section>
   </main>
@@ -214,7 +280,7 @@
     <span>등록</span>
   </button>
 
-  <!-- Add / Edit Modal -->
+  <!-- Add / Edit Modal (2-stage Cascading Category -> Merchant Select) -->
   <div id="item-modal" class="fixed inset-0 z-40 hidden items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
     <div class="bg-white rounded-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto shadow-xl border border-slate-200">
       <div class="flex items-center justify-between px-5 py-3.5 border-b border-slate-100 sticky top-0 bg-white z-10">
@@ -238,43 +304,31 @@
           </div>
         </div>
 
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <!-- 2-Stage Category & Merchant Selection -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-slate-50/80 p-3 rounded-xl border border-slate-200/80">
           <div>
-            <label for="form-name" class="block text-xs font-semibold text-slate-700 mb-1">상품명 <span class="text-rose-500">*</span></label>
-            <input id="form-name" type="text" required placeholder="예: 스타벅스 아메리카노 T" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500" />
+            <label for="form-category" class="block text-xs font-semibold text-slate-700 mb-1">1차 분류 <span class="text-rose-500">*</span></label>
+            <select id="form-category" required class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500"></select>
           </div>
 
           <div>
-            <label for="form-merchant" class="block text-xs font-semibold text-slate-700 mb-1">사용처 (브랜드) <span class="text-rose-500">*</span></label>
-            <input id="form-merchant" type="text" list="merchant-suggestions" required placeholder="예: 스타벅스, GS25, 배민" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500" />
-            <datalist id="merchant-suggestions">
-              <option value="스타벅스"></option>
-              <option value="GS25"></option>
-              <option value="CU"></option>
-              <option value="배달의민족"></option>
-              <option value="올리브영"></option>
-              <option value="신세계/이마트"></option>
-              <option value="네이버페이"></option>
-            </datalist>
+            <div class="flex items-center justify-between mb-1">
+              <label for="form-merchant" class="text-xs font-semibold text-slate-700">2차 사용처 <span class="text-rose-500">*</span></label>
+              <button id="btn-goto-settings-from-modal" type="button" class="text-[11px] font-medium text-emerald-600 hover:text-emerald-700">+ 사용처 추가</button>
+            </div>
+            <select id="form-merchant" required class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500"></select>
           </div>
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
-            <label for="form-amount" class="block text-xs font-semibold text-slate-700 mb-1">액면가 (원) <span class="text-rose-500">*</span></label>
-            <input id="form-amount" type="number" min="0" step="100" required placeholder="4500" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500" />
+            <label for="form-name" class="block text-xs font-semibold text-slate-700 mb-1">상품명 <span class="text-rose-500">*</span></label>
+            <input id="form-name" type="text" required placeholder="예: 아메리카노 T, 5,000원권" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500" />
           </div>
 
           <div>
-            <label for="form-category" class="block text-xs font-semibold text-slate-700 mb-1">카테고리</label>
-            <select id="form-category" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500">
-              <option value="카페">☕ 카페</option>
-              <option value="편의점">🏪 편의점</option>
-              <option value="배달/외식">🍔 배달/외식</option>
-              <option value="마트/백화점">🛒 마트/백화점</option>
-              <option value="뷰티/문화">✨ 뷰티/문화</option>
-              <option value="기타">🎁 기타</option>
-            </select>
+            <label for="form-amount" class="block text-xs font-semibold text-slate-700 mb-1">액면가 (원) <span class="text-rose-500">*</span></label>
+            <input id="form-amount" type="number" min="0" step="100" required placeholder="4500" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500" />
           </div>
         </div>
 
@@ -344,7 +398,7 @@
     </div>
   </div>
 
-  <!-- Pay / Barcode Show Modal (Store Counter Mode) -->
+  <!-- Pay / Barcode Show Modal -->
   <div id="pay-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4">
     <div class="bg-white rounded-2xl w-full max-w-sm shadow-2xl border border-slate-200 p-5 space-y-4 text-center">
       <div class="flex items-center justify-between">
@@ -408,7 +462,7 @@
         </button>
       </div>
       <p class="text-xs text-slate-500 leading-relaxed">
-        입력한 내역은 현재 브라우저에 자동 저장됩니다. 다른 기기로 옮기려면 JSON 백업 파일을 저장해 두세요.
+        입력한 내역과 사용처 설정은 현재 브라우저에 자동 저장됩니다. 다른 기기로 옮기려면 JSON 백업 파일을 저장해 두세요.
       </p>
       <div class="space-y-2.5">
         <button id="btn-download-json" type="button" class="w-full flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl transition-colors">
@@ -444,15 +498,18 @@
 
   <script>
     const STORAGE_KEY = 'gifticon_side_income_v1';
+    const GDRIVE_CLIENT_ID_KEY = 'gifticon_gdrive_client_id_v1';
+    const GDRIVE_SYNC_FILENAME = 'gifticon_cloud_sync.json';
+    const CATEGORIES_STORAGE_KEY = 'gifticon_categories_v1';
 
-    const CATEGORY_META = {
-      '카페': { emoji: '☕', badge: 'bg-amber-50 text-amber-700 border-amber-200' },
-      '편의점': { emoji: '🏪', badge: 'bg-sky-50 text-sky-700 border-sky-200' },
-      '배달/외식': { emoji: '🍔', badge: 'bg-orange-50 text-orange-700 border-orange-200' },
-      '마트/백화점': { emoji: '🛒', badge: 'bg-emerald-50 text-emerald-700 border-emerald-200' },
-      '뷰티/문화': { emoji: '✨', badge: 'bg-pink-50 text-pink-700 border-pink-200' },
-      '기타': { emoji: '🎁', badge: 'bg-slate-100 text-slate-700 border-slate-200' }
-    };
+    const DEFAULT_CATEGORY_TREE = [
+      { name: '카페', emoji: '☕', badge: 'bg-amber-50 text-amber-700 border-amber-200', merchants: ['스타벅스', '투썸플레이스', '이디야', '메가MGC커피', '컴포즈커피', '할리스', '빽다방'] },
+      { name: '편의점', emoji: '🏪', badge: 'bg-sky-50 text-sky-700 border-sky-200', merchants: ['GS25', 'CU', '세븐일레븐', '이마트24'] },
+      { name: '배달/외식', emoji: '🍔', badge: 'bg-orange-50 text-orange-700 border-orange-200', merchants: ['배달의민족', '요기요', '쿠팡이츠', '맥도날드', '버거킹', 'BHC', '교촌치킨'] },
+      { name: '마트/백화점', emoji: '🛒', badge: 'bg-emerald-50 text-emerald-700 border-emerald-200', merchants: ['신세계/이마트', '롯데마트', '홈플러스', '다이소'] },
+      { name: '뷰티/문화', emoji: '✨', badge: 'bg-pink-50 text-pink-700 border-pink-200', merchants: ['올리브영', 'CGV', '메가박스', '롯데시네마', '교보문고'] },
+      { name: '기타', emoji: '🎁', badge: 'bg-slate-100 text-slate-700 border-slate-200', merchants: ['네이버페이', '카카오페이', '해피머니', '문화상품권'] }
+    ];
 
     const STATUS_META = {
       unused: { label: '미사용', badge: 'bg-sky-50 text-sky-700 border-sky-200' },
@@ -573,6 +630,7 @@
 
     let state = {
       items: [],
+      categoryTree: [],
       activeTab: 'list',
       statusFilter: 'all',
       merchantFilter: 'all',
@@ -587,6 +645,44 @@
     let monthlyChartInstance = null;
     let confirmCallback = null;
     let activePayItemId = null;
+    let gdriveAccessToken = null;
+    let gdriveSyncTimer = null;
+
+    function cloneDefaultCategories() {
+      return DEFAULT_CATEGORY_TREE.map(c => ({ ...c, merchants: [...c.merchants] }));
+    }
+
+    function loadCategories() {
+      try {
+        const raw = localStorage.getItem(CATEGORIES_STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed) && parsed.length > 0) {
+            state.categoryTree = parsed;
+            return;
+          }
+        }
+      } catch (e) {
+        // Ignore storage restrictions
+      }
+      state.categoryTree = cloneDefaultCategories();
+      saveCategories();
+    }
+
+    function saveCategories() {
+      try {
+        localStorage.setItem(CATEGORIES_STORAGE_KEY, JSON.stringify(state.categoryTree));
+      } catch (e) {
+        // Ignore storage restrictions
+      }
+      scheduleDriveSync();
+    }
+
+    function getCategoryMeta(catName) {
+      const found = state.categoryTree.find(c => c.name === catName);
+      if (found) return found;
+      return { name: catName || '기타', emoji: '🎁', badge: 'bg-slate-100 text-slate-700 border-slate-200', merchants: [] };
+    }
 
     function loadItems() {
       try {
@@ -611,6 +707,143 @@
       } catch (e) {
         // Ignore storage restrictions
       }
+      scheduleDriveSync();
+    }
+
+    function updateDriveStatusUI(connected, syncText = '') {
+      const badge = document.getElementById('gdrive-status-badge');
+      const actions = document.getElementById('gdrive-actions-wrap');
+      const connectBtn = document.getElementById('btn-gdrive-connect');
+      const lastSync = document.getElementById('gdrive-last-sync');
+      if (!badge) return;
+      if (connected) {
+        badge.textContent = '연결됨';
+        badge.className = 'text-[11px] font-semibold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700';
+        actions.classList.remove('hidden');
+        connectBtn.classList.add('hidden');
+      } else {
+        badge.textContent = '미연결';
+        badge.className = 'text-[11px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-500';
+        actions.classList.add('hidden');
+        connectBtn.classList.remove('hidden');
+      }
+      if (syncText) lastSync.textContent = syncText;
+    }
+
+    function scheduleDriveSync() {
+      if (!gdriveAccessToken) return;
+      clearTimeout(gdriveSyncTimer);
+      gdriveSyncTimer = setTimeout(() => pushToGoogleDrive(true), 1200);
+    }
+
+    async function findDriveSyncFileId() {
+      const q = encodeURIComponent(`name='${GDRIVE_SYNC_FILENAME}' and 'appDataFolder' in parents and trashed=false`);
+      const res = await fetch(`https://www.googleapis.com/drive/v3/files?spaces=appDataFolder&q=${q}&fields=files(id,modifiedTime)`, {
+        headers: { Authorization: `Bearer ${gdriveAccessToken}` }
+      });
+      if (!res.ok) throw new Error('Drive list failed');
+      const data = await res.json();
+      return data.files && data.files.length > 0 ? data.files[0].id : null;
+    }
+
+    async function pushToGoogleDrive(silent = false) {
+      if (!gdriveAccessToken) return;
+      try {
+        const fileId = await findDriveSyncFileId();
+        const payload = JSON.stringify({
+          updatedAt: new Date().toISOString(),
+          items: state.items,
+          categoryTree: state.categoryTree
+        });
+        const metadata = fileId
+          ? { name: GDRIVE_SYNC_FILENAME }
+          : { name: GDRIVE_SYNC_FILENAME, parents: ['appDataFolder'] };
+        const boundary = '-------gifticon_sync_boundary';
+        const body = `--${boundary}
+Content-Type: application/json; charset=UTF-8
+
+${JSON.stringify(metadata)}
+--${boundary}
+Content-Type: application/json
+
+${payload}
+--${boundary}--`;
+        const url = fileId
+          ? `https://www.googleapis.com/upload/drive/v3/files/${fileId}?uploadType=multipart`
+          : 'https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart';
+        const res = await fetch(url, {
+          method: fileId ? 'PATCH' : 'POST',
+          headers: {
+            Authorization: `Bearer ${gdriveAccessToken}`,
+            'Content-Type': `multipart/related; boundary=${boundary}`
+          },
+          body
+        });
+        if (!res.ok) throw new Error('Drive upload failed');
+        const nowTime = new Date().toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' });
+        updateDriveStatusUI(true, `마지막 동기화: ${nowTime}`);
+        if (!silent) showToast('Google 드라이브에 저장했습니다.');
+      } catch (err) {
+        if (!silent) showToast('드라이브 저장에 실패했습니다. 다시 로그인해 주세요.', 'error');
+      }
+    }
+
+    async function pullFromGoogleDrive(silent = false) {
+      if (!gdriveAccessToken) return;
+      try {
+        const fileId = await findDriveSyncFileId();
+        if (!fileId) {
+          if (!silent) showToast('드라이브에 저장된 백업이 없어 현재 내역을 업로드합니다.');
+          await pushToGoogleDrive(silent);
+          return;
+        }
+        const res = await fetch(`https://www.googleapis.com/drive/v3/files/${fileId}?alt=media`, {
+          headers: { Authorization: `Bearer ${gdriveAccessToken}` }
+        });
+        if (!res.ok) throw new Error('Drive download failed');
+        const data = await res.json();
+        if (Array.isArray(data.items)) {
+          state.items = data.items;
+          try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state.items)); } catch (e) {}
+        }
+        if (Array.isArray(data.categoryTree) && data.categoryTree.length > 0) {
+          state.categoryTree = data.categoryTree;
+          try { localStorage.setItem(CATEGORIES_STORAGE_KEY, JSON.stringify(state.categoryTree)); } catch (e) {}
+        }
+        renderAll();
+        const nowTime = new Date().toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' });
+        updateDriveStatusUI(true, `불러오기 완료: ${nowTime}`);
+        if (!silent) showToast('Google 드라이브에서 내역을 불러왔습니다.');
+      } catch (err) {
+        if (!silent) showToast('드라이브 불러오기에 실패했습니다.', 'error');
+      }
+    }
+
+    function connectGoogleDrive() {
+      const clientId = document.getElementById('gdrive-client-id').value.trim();
+      if (!clientId) {
+        showToast('먼저 Google OAuth 클라이언트 ID를 입력해 주세요.', 'error');
+        return;
+      }
+      try { localStorage.setItem(GDRIVE_CLIENT_ID_KEY, clientId); } catch (e) {}
+      if (!window.google || !google.accounts || !google.accounts.oauth2) {
+        showToast('Google 로그인 스크립트를 불러오는 중입니다. 잠시 후 다시 눌러주세요.', 'error');
+        return;
+      }
+      const tokenClient = google.accounts.oauth2.initTokenClient({
+        client_id: clientId,
+        scope: 'https://www.googleapis.com/auth/drive.appdata',
+        callback: async (resp) => {
+          if (resp && resp.access_token) {
+            gdriveAccessToken = resp.access_token;
+            updateDriveStatusUI(true, '연결됨');
+            await pullFromGoogleDrive(false);
+          } else {
+            showToast('Google 로그인이 취소되었거나 실패했습니다.', 'error');
+          }
+        }
+      });
+      tokenClient.requestAccessToken({ prompt: 'consent' });
     }
 
     function formatWon(num) {
@@ -700,6 +933,41 @@
     }
 
     function updateFilterDropdowns() {
+      // 1차 분류 드롭다운
+      const catSelect = document.getElementById('filter-category');
+      const currentCat = state.categoryFilter;
+      catSelect.innerHTML = '<option value="all">모든 1차 분류</option>';
+      state.categoryTree.forEach(c => {
+        const opt = document.createElement('option');
+        opt.value = c.name;
+        opt.textContent = `${c.emoji} ${c.name}`;
+        catSelect.appendChild(opt);
+      });
+      const catNames = state.categoryTree.map(c => c.name);
+      catSelect.value = catNames.includes(currentCat) ? currentCat : 'all';
+      state.categoryFilter = catSelect.value;
+
+      // 사용처 드롭다운 (현재 선택된 1차 분류에 맞춰 필터링 가능)
+      const merchantSelect = document.getElementById('filter-merchant');
+      const currentMerchant = state.merchantFilter;
+      const merchantCounts = {};
+      state.items.forEach(i => {
+        if (state.categoryFilter !== 'all' && i.category !== state.categoryFilter) return;
+        const m = getMerchant(i);
+        merchantCounts[m] = (merchantCounts[m] || 0) + 1;
+      });
+      const merchants = Object.keys(merchantCounts).sort((a, b) => a.localeCompare(b, 'ko'));
+      merchantSelect.innerHTML = '<option value="all">모든 사용처</option>';
+      merchants.forEach(m => {
+        const opt = document.createElement('option');
+        opt.value = m;
+        opt.textContent = `${m} (${merchantCounts[m]})`;
+        merchantSelect.appendChild(opt);
+      });
+      merchantSelect.value = merchants.includes(currentMerchant) ? currentMerchant : 'all';
+      state.merchantFilter = merchantSelect.value;
+
+      // 출처 드롭다운
       const sourceSelect = document.getElementById('filter-source');
       const currentSource = state.sourceFilter;
       const sources = Array.from(new Set(state.items.map(i => i.source).filter(Boolean))).sort();
@@ -712,24 +980,56 @@
       });
       sourceSelect.value = sources.includes(currentSource) ? currentSource : 'all';
       state.sourceFilter = sourceSelect.value;
+    }
 
-      const merchantSelect = document.getElementById('filter-merchant');
-      const currentMerchant = state.merchantFilter;
-      const merchantCounts = {};
-      state.items.forEach(i => {
-        const m = getMerchant(i);
-        merchantCounts[m] = (merchantCounts[m] || 0) + 1;
-      });
-      const merchants = Object.keys(merchantCounts).sort();
-      merchantSelect.innerHTML = '<option value="all">모든 사용처</option>';
-      merchants.forEach(m => {
+    function populateModalCategorySelect(selectedCat = null) {
+      const catSelect = document.getElementById('form-category');
+      catSelect.innerHTML = '';
+      state.categoryTree.forEach(c => {
         const opt = document.createElement('option');
-        opt.value = m;
-        opt.textContent = `${m} (${merchantCounts[m]})`;
-        merchantSelect.appendChild(opt);
+        opt.value = c.name;
+        opt.textContent = `${c.emoji} ${c.name}`;
+        catSelect.appendChild(opt);
       });
-      merchantSelect.value = merchants.includes(currentMerchant) ? currentMerchant : 'all';
-      state.merchantFilter = merchantSelect.value;
+      if (selectedCat && !state.categoryTree.some(c => c.name === selectedCat)) {
+        const opt = document.createElement('option');
+        opt.value = selectedCat;
+        opt.textContent = `🎁 ${selectedCat}`;
+        catSelect.appendChild(opt);
+      }
+      if (selectedCat) {
+        catSelect.value = selectedCat;
+      } else if (state.categoryTree.length > 0) {
+        catSelect.value = state.categoryTree[0].name;
+      }
+    }
+
+    function populateModalMerchantSelect(catName, selectedMerchant = null) {
+      const merchSelect = document.getElementById('form-merchant');
+      const cat = state.categoryTree.find(c => c.name === catName);
+      const list = cat ? [...cat.merchants] : [];
+
+      if (selectedMerchant && !list.includes(selectedMerchant)) {
+        list.unshift(selectedMerchant);
+      }
+
+      merchSelect.innerHTML = '';
+      if (list.length === 0) {
+        const opt = document.createElement('option');
+        opt.value = catName || '기타';
+        opt.textContent = `${catName || '기타'} (설정에서 추가 가능)`;
+        merchSelect.appendChild(opt);
+      } else {
+        list.forEach(m => {
+          const opt = document.createElement('option');
+          opt.value = m;
+          opt.textContent = m;
+          merchSelect.appendChild(opt);
+        });
+      }
+      if (selectedMerchant) {
+        merchSelect.value = selectedMerchant;
+      }
     }
 
     function renderKPIs() {
@@ -852,22 +1152,53 @@
       });
 
       const catMap = {};
-      Object.keys(CATEGORY_META).forEach(k => { catMap[k] = { count: 0, amount: 0 }; });
+      state.categoryTree.forEach(c => { catMap[c.name] = { count: 0, amount: 0, emoji: c.emoji }; });
       state.items.forEach(i => {
         const k = catMap[i.category] ? i.category : '기타';
+        if (!catMap[k]) catMap[k] = { count: 0, amount: 0, emoji: '🎁' };
         catMap[k].count += 1;
         catMap[k].amount += Number(i.amount || 0);
       });
-      document.getElementById('category-breakdown').innerHTML = Object.entries(catMap).map(([k, v]) => {
-        const meta = CATEGORY_META[k];
-        return `
-          <div class="p-3 rounded-xl border border-slate-200/80 bg-slate-50/50">
-            <div class="text-xs font-medium text-slate-600">${meta.emoji} ${escapeHtml(k)}</div>
-            <div class="text-sm font-bold text-slate-900 tabular-nums mt-1">${formatWon(v.amount)}</div>
-            <div class="text-[11px] text-slate-400">${v.count}건</div>
+      document.getElementById('category-breakdown').innerHTML = Object.entries(catMap).map(([k, v]) => `
+        <div class="p-3 rounded-xl border border-slate-200/80 bg-slate-50/50">
+          <div class="text-xs font-medium text-slate-600">${v.emoji} ${escapeHtml(k)}</div>
+          <div class="text-sm font-bold text-slate-900 tabular-nums mt-1">${formatWon(v.amount)}</div>
+          <div class="text-[11px] text-slate-400">${v.count}건</div>
+        </div>
+      `).join('');
+    }
+
+    function renderSettings() {
+      const container = document.getElementById('settings-categories-list');
+      container.innerHTML = state.categoryTree.map(cat => `
+        <div class="rounded-xl border border-slate-200 p-3.5 space-y-3 bg-slate-50/30">
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-1.5">
+              <span class="text-base">${cat.emoji}</span>
+              <h3 class="text-sm font-bold text-slate-900">${escapeHtml(cat.name)}</h3>
+              <span class="text-[11px] text-slate-400">${cat.merchants.length}개</span>
+            </div>
+            <button type="button" data-setting-action="delete-category" data-category="${escapeHtml(cat.name)}" class="p-1 text-slate-400 hover:text-rose-600 rounded-md hover:bg-rose-50" title="1차 분류 삭제">
+              <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+            </button>
           </div>
-        `;
-      }).join('');
+
+          <div class="flex flex-wrap gap-1.5">
+            ${cat.merchants.length === 0 ? '<span class="text-xs text-slate-400">등록된 사용처가 없습니다.</span>' : cat.merchants.map(m => `
+              <span class="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium bg-white border border-slate-200 rounded-lg text-slate-700">
+                <span>${escapeHtml(m)}</span>
+                <button type="button" data-setting-action="delete-merchant" data-category="${escapeHtml(cat.name)}" data-merchant="${escapeHtml(m)}" class="text-slate-400 hover:text-rose-600 ml-0.5" title="삭제">×</button>
+              </span>
+            `).join('')}
+          </div>
+
+          <form class="add-merchant-form flex gap-1.5" data-category="${escapeHtml(cat.name)}">
+            <input type="text" required placeholder="2차 사용처 추가 (예: 투썸플레이스)" class="flex-1 px-2.5 py-1.5 text-xs border border-slate-200 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500" />
+            <button type="submit" class="px-3 py-1.5 text-xs font-semibold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 rounded-lg transition-colors shrink-0">추가</button>
+          </form>
+        </div>
+      `).join('');
+      lucide.createIcons();
     }
 
     function getFilteredItems() {
@@ -915,19 +1246,20 @@
     }
 
     function renderNavigationAndFilters() {
-      const navList = document.getElementById('nav-list');
-      const navAnalytics = document.getElementById('nav-analytics');
-      const isList = state.activeTab === 'list';
+      const navMap = {
+        list: document.getElementById('nav-list'),
+        analytics: document.getElementById('nav-analytics'),
+        settings: document.getElementById('nav-settings')
+      };
+      Object.entries(navMap).forEach(([tab, btn]) => {
+        btn.className = state.activeTab === tab
+          ? 'px-2.5 sm:px-3 py-1.5 rounded-md text-xs font-semibold bg-white text-slate-900 shadow-xs transition-colors'
+          : 'px-2.5 sm:px-3 py-1.5 rounded-md text-xs font-medium text-slate-600 hover:text-slate-900 transition-colors';
+      });
 
-      navList.className = isList
-        ? 'px-2.5 sm:px-3 py-1.5 rounded-md text-xs font-semibold bg-white text-slate-900 shadow-xs transition-colors'
-        : 'px-2.5 sm:px-3 py-1.5 rounded-md text-xs font-medium text-slate-600 hover:text-slate-900 transition-colors';
-      navAnalytics.className = !isList
-        ? 'px-2.5 sm:px-3 py-1.5 rounded-md text-xs font-semibold bg-white text-slate-900 shadow-xs transition-colors'
-        : 'px-2.5 sm:px-3 py-1.5 rounded-md text-xs font-medium text-slate-600 hover:text-slate-900 transition-colors';
-
-      document.getElementById('panel-list').classList.toggle('hidden', !isList);
-      document.getElementById('panel-analytics').classList.toggle('hidden', isList);
+      document.getElementById('panel-list').classList.toggle('hidden', state.activeTab !== 'list');
+      document.getElementById('panel-analytics').classList.toggle('hidden', state.activeTab !== 'analytics');
+      document.getElementById('panel-settings').classList.toggle('hidden', state.activeTab !== 'settings');
 
       document.querySelectorAll('.status-tab').forEach(btn => {
         const active = btn.dataset.status === state.statusFilter;
@@ -1016,7 +1348,7 @@
                 <tr class="border-b border-slate-200 text-xs font-semibold text-slate-500">
                   <th class="py-2 px-3">상품명</th>
                   <th class="py-2 px-3">사용처</th>
-                  <th class="py-2 px-3">카테고리</th>
+                  <th class="py-2 px-3">1차 분류</th>
                   <th class="py-2 px-3">출처</th>
                   <th class="py-2 px-3 text-right">금액</th>
                   <th class="py-2 px-3">유효기간</th>
@@ -1035,7 +1367,7 @@
     }
 
     function renderCard(item) {
-      const cat = CATEGORY_META[item.category] || CATEGORY_META['기타'];
+      const cat = getCategoryMeta(item.category);
       const eff = getEffectiveStatus(item);
       const st = STATUS_META[eff] || STATUS_META.unused;
       const dday = getDdayBadge(item);
@@ -1105,7 +1437,7 @@
     }
 
     function renderTableRow(item) {
-      const cat = CATEGORY_META[item.category] || CATEGORY_META['기타'];
+      const cat = getCategoryMeta(item.category);
       const eff = getEffectiveStatus(item);
       const st = STATUS_META[eff] || STATUS_META.unused;
       const dday = getDdayBadge(item);
@@ -1154,6 +1486,7 @@
       renderNavigationAndFilters();
       renderList();
       renderCharts();
+      renderSettings();
     }
 
     function openItemModal(item = null) {
@@ -1165,10 +1498,10 @@
       if (item) {
         title.textContent = '기프티콘 수정';
         document.getElementById('form-id').value = item.id;
+        populateModalCategorySelect(item.category);
+        populateModalMerchantSelect(item.category, getMerchant(item));
         document.getElementById('form-name').value = item.name;
-        document.getElementById('form-merchant').value = getMerchant(item);
         document.getElementById('form-amount').value = item.amount;
-        document.getElementById('form-category').value = item.category;
         document.getElementById('form-source').value = item.source;
         document.getElementById('form-status').value = item.status;
         document.getElementById('form-sold-price').value = item.soldPrice != null ? item.soldPrice : '';
@@ -1180,6 +1513,9 @@
         title.textContent = '기프티콘 등록';
         document.getElementById('item-form').reset();
         document.getElementById('form-id').value = '';
+        const defaultCat = state.categoryTree.length ? state.categoryTree[0].name : '기타';
+        populateModalCategorySelect(defaultCat);
+        populateModalMerchantSelect(defaultCat);
         document.getElementById('form-acquired').value = todayStr;
         document.getElementById('form-expiry').value = addDays(new Date(), 30);
       }
@@ -1202,7 +1538,7 @@
 
     function openPayModal(item) {
       activePayItemId = item.id;
-      const cat = CATEGORY_META[item.category] || CATEGORY_META['기타'];
+      const cat = getCategoryMeta(item.category);
       document.getElementById('pay-category-badge').textContent = `${cat.emoji} ${getMerchant(item)} · ${item.source}`;
       document.getElementById('pay-item-name').textContent = item.name;
       document.getElementById('pay-item-amount').textContent = formatWon(item.amount);
@@ -1267,7 +1603,7 @@
     }
 
     function exportCSV() {
-      const headers = ['상품명', '사용처', '카테고리', '부수입출처', '액면가', '판매가', '상태', '획득일', '유효기간', '쿠폰번호', '메모'];
+      const headers = ['상품명', '사용처', '1차분류', '부수입출처', '액면가', '판매가', '상태', '획득일', '유효기간', '쿠폰번호', '메모'];
       const rows = state.items.map(i => {
         const eff = getEffectiveStatus(i);
         const stLabel = (STATUS_META[eff] || STATUS_META.unused).label;
@@ -1317,6 +1653,11 @@
         renderNavigationAndFilters();
         renderCharts();
       });
+      document.getElementById('nav-settings').addEventListener('click', () => {
+        state.activeTab = 'settings';
+        renderNavigationAndFilters();
+        renderSettings();
+      });
 
       document.getElementById('btn-open-add').addEventListener('click', () => openItemModal());
       document.getElementById('btn-fab-add').addEventListener('click', () => openItemModal());
@@ -1324,13 +1665,25 @@
       document.getElementById('btn-cancel-modal').addEventListener('click', closeItemModal);
       document.getElementById('form-status').addEventListener('change', toggleSoldPriceField);
 
+      // 2-stage category -> merchant cascading dropdown in modal
+      document.getElementById('form-category').addEventListener('change', (e) => {
+        populateModalMerchantSelect(e.target.value);
+      });
+
+      document.getElementById('btn-goto-settings-from-modal').addEventListener('click', () => {
+        closeItemModal();
+        state.activeTab = 'settings';
+        renderNavigationAndFilters();
+        renderSettings();
+      });
+
       document.querySelectorAll('.preset-chip').forEach(btn => {
         btn.addEventListener('click', () => {
           const data = JSON.parse(btn.dataset.preset);
+          populateModalCategorySelect(data.category);
+          populateModalMerchantSelect(data.category, data.merchant);
           document.getElementById('form-name').value = data.name;
-          document.getElementById('form-merchant').value = data.merchant;
           document.getElementById('form-amount').value = data.amount;
-          document.getElementById('form-category').value = data.category;
         });
       });
 
@@ -1351,7 +1704,7 @@
         const payload = {
           id: id || `g_${Date.now()}`,
           name: document.getElementById('form-name').value.trim(),
-          merchant: document.getElementById('form-merchant').value.trim(),
+          merchant: document.getElementById('form-merchant').value,
           amount: Number(document.getElementById('form-amount').value || 0),
           category: document.getElementById('form-category').value,
           source: document.getElementById('form-source').value.trim(),
@@ -1374,6 +1727,88 @@
         saveItems();
         closeItemModal();
         renderAll();
+      });
+
+      // Settings: add 1st-level category
+      document.getElementById('add-category-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const nameInput = document.getElementById('new-cat-name');
+        const name = nameInput.value.trim();
+        const emoji = document.getElementById('new-cat-emoji').value;
+        if (!name) return;
+        if (state.categoryTree.some(c => c.name === name)) {
+          showToast('이미 존재하는 1차 분류입니다.', 'error');
+          return;
+        }
+        state.categoryTree.push({
+          name,
+          emoji,
+          badge: 'bg-slate-100 text-slate-700 border-slate-200',
+          merchants: []
+        });
+        saveCategories();
+        nameInput.value = '';
+        renderAll();
+        showToast(`'${name}' 1차 분류를 추가했습니다.`);
+      });
+
+      // Settings: add 2nd-level merchant or delete
+      const settingsContainer = document.getElementById('settings-categories-list');
+      settingsContainer.addEventListener('submit', (e) => {
+        const form = e.target.closest('.add-merchant-form');
+        if (!form) return;
+        e.preventDefault();
+        const catName = form.dataset.category;
+        const input = form.querySelector('input');
+        const merchantName = input.value.trim();
+        if (!merchantName) return;
+        const cat = state.categoryTree.find(c => c.name === catName);
+        if (!cat) return;
+        if (cat.merchants.includes(merchantName)) {
+          showToast('이미 등록된 사용처입니다.', 'error');
+          return;
+        }
+        cat.merchants.push(merchantName);
+        saveCategories();
+        renderAll();
+        showToast(`'${merchantName}' 사용처를 추가했습니다.`);
+      });
+
+      settingsContainer.addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-setting-action]');
+        if (!btn) return;
+        const action = btn.dataset.settingAction;
+        const catName = btn.dataset.category;
+        if (action === 'delete-merchant') {
+          const mName = btn.dataset.merchant;
+          const cat = state.categoryTree.find(c => c.name === catName);
+          if (cat) {
+            cat.merchants = cat.merchants.filter(m => m !== mName);
+            saveCategories();
+            renderAll();
+            showToast(`'${mName}' 사용처를 삭제했습니다.`);
+          }
+        } else if (action === 'delete-category') {
+          if (state.categoryTree.length <= 1) {
+            showToast('최소 1개의 1차 분류가 필요합니다.', 'error');
+            return;
+          }
+          openConfirmModal('1차 분류 삭제', `'${catName}' 분류와 하위 사용처 목록을 삭제할까요?`, () => {
+            state.categoryTree = state.categoryTree.filter(c => c.name !== catName);
+            saveCategories();
+            renderAll();
+            showToast(`'${catName}' 분류를 삭제했습니다.`);
+          });
+        }
+      });
+
+      document.getElementById('btn-reset-categories').addEventListener('click', () => {
+        openConfirmModal('사용처 기본값 복원', '1차·2차 사용처 목록을 초기 기본값으로 되돌릴까요?', () => {
+          state.categoryTree = cloneDefaultCategories();
+          saveCategories();
+          renderAll();
+          showToast('기본 사용처 목록으로 복원했습니다.');
+        });
       });
 
       document.getElementById('status-tabs').addEventListener('click', (e) => {
@@ -1420,14 +1855,15 @@
         renderList();
       });
 
-      document.getElementById('filter-merchant').addEventListener('change', (e) => {
-        state.merchantFilter = e.target.value;
+      document.getElementById('filter-category').addEventListener('change', (e) => {
+        state.categoryFilter = e.target.value;
+        updateFilterDropdowns();
         renderNavigationAndFilters();
         renderList();
       });
 
-      document.getElementById('filter-category').addEventListener('change', (e) => {
-        state.categoryFilter = e.target.value;
+      document.getElementById('filter-merchant').addEventListener('change', (e) => {
+        state.merchantFilter = e.target.value;
         renderNavigationAndFilters();
         renderList();
       });
@@ -1450,9 +1886,7 @@
         state.sourceFilter = 'all';
         state.searchQuery = '';
         document.getElementById('search-input').value = '';
-        document.getElementById('filter-merchant').value = 'all';
-        document.getElementById('filter-category').value = 'all';
-        document.getElementById('filter-source').value = 'all';
+        updateFilterDropdowns();
         renderNavigationAndFilters();
         renderList();
       });
@@ -1601,6 +2035,20 @@
         });
       });
 
+      document.getElementById('btn-save-client-id').addEventListener('click', () => {
+        const val = document.getElementById('gdrive-client-id').value.trim();
+        try { localStorage.setItem(GDRIVE_CLIENT_ID_KEY, val); } catch (e) {}
+        showToast('Google 클라이언트 ID를 저장했습니다.');
+      });
+      document.getElementById('btn-gdrive-connect').addEventListener('click', connectGoogleDrive);
+      document.getElementById('btn-gdrive-push').addEventListener('click', () => pushToGoogleDrive(false));
+      document.getElementById('btn-gdrive-pull').addEventListener('click', () => pullFromGoogleDrive(false));
+      document.getElementById('btn-gdrive-disconnect').addEventListener('click', () => {
+        gdriveAccessToken = null;
+        updateDriveStatusUI(false, '연결 해제됨');
+        showToast('Google 드라이브 연결을 해제했습니다.');
+      });
+
       document.getElementById('btn-confirm-cancel').addEventListener('click', closeConfirmModal);
       document.getElementById('btn-confirm-ok').addEventListener('click', () => {
         if (confirmCallback) confirmCallback();
@@ -1609,6 +2057,11 @@
     }
 
     window.addEventListener('DOMContentLoaded', () => {
+      try {
+        const savedCid = localStorage.getItem(GDRIVE_CLIENT_ID_KEY);
+        if (savedCid) document.getElementById('gdrive-client-id').value = savedCid;
+      } catch (e) {}
+      loadCategories();
       loadItems();
       initEvents();
       renderAll();
