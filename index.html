@@ -1178,15 +1178,18 @@
       }, delayMs);
     }
 
-    function trySilentGoogleReconnect() {
+    function trySilentGoogleReconnect(attempt = 0) {
       let clientId = '';
       let wasLinked = false;
       try {
         clientId = (localStorage.getItem(GDRIVE_CLIENT_ID_KEY) || '').trim();
         wasLinked = localStorage.getItem(GDRIVE_LINKED_KEY) === 'true';
       } catch (e) {}
-      if (!clientId || !wasLinked) return;
-      if (!window.google || !google.accounts || !google.accounts.oauth2) return;
+      if (!clientId || !wasLinked || gdriveAccessToken) return;
+      if (!window.google || !google.accounts || !google.accounts.oauth2) {
+        if (attempt < 8) setTimeout(() => trySilentGoogleReconnect(attempt + 1), 600);
+        return;
+      }
 
       try {
         const tokenClient = google.accounts.oauth2.initTokenClient({
@@ -1224,7 +1227,14 @@
       const res = await fetch(`https://www.googleapis.com/drive/v3/files?spaces=appDataFolder&q=${q}&fields=files(id,modifiedTime)`, {
         headers: { Authorization: `Bearer ${gdriveAccessToken}` }
       });
-      if (!res.ok) throw new Error('Drive list failed');
+      if (!res.ok) {
+        if (res.status === 401) {
+          gdriveAccessToken = null;
+          try { localStorage.removeItem(GDRIVE_TOKEN_KEY); } catch (e) {}
+          updateDriveStatusUI(false, '세션 만료 · 재연결 필요');
+        }
+        throw new Error(`HTTP ${res.status}`);
+      }
       const data = await res.json();
       return data.files && data.files.length > 0 ? data.files[0].id : null;
     }
@@ -2156,7 +2166,8 @@ ${payload}
           </td>
           <td class="py-2.5 px-3 text-slate-600 whitespace-nowrap">${escapeHtml(item.source)}</td>
           <td class="py-2.5 px-3 text-right font-bold text-slate-900 tabular-nums whitespace-nowrap">
-            ${formatWon(item.amount)}
+            ${formatWon(eff === 'unused' ? getRemainingAmount(item) : item.amount)}
+            ${eff === 'unused' && getRemainingAmount(item) < Number(item.amount) ? `<div class="text-[10px] font-medium text-amber-600">총 ${formatWon(item.amount)}</div>` : ''}
             ${eff === 'sold' && item.soldPrice != null ? `<div class="text-[11px] font-normal text-violet-600">판매 ${formatWon(item.soldPrice)}</div>` : ''}
           </td>
           <td class="py-2.5 px-3 whitespace-nowrap">
@@ -2398,7 +2409,7 @@ ${payload}
     }
 
     function exportCSV() {
-      const headers = ['상품명', '사용처', '1차분류', '부수입출처', '액면가', '판매가', '상태', '획득일', '유효기간', '쿠폰번호', '메모'];
+      const headers = ['상품명', '사용처', '1차분류', '부수입출처', '액면가', '남은잔액', '판매가', '상태', '보관여부', '획득일', '유효기간', '쿠폰번호', '메모'];
       const rows = state.items.map(i => {
         const eff = getEffectiveStatus(i);
         const stLabel = (STATUS_META[eff] || STATUS_META.unused).label;
@@ -2408,8 +2419,10 @@ ${payload}
           i.category,
           i.source,
           i.amount,
+          getRemainingAmount(i),
           i.soldPrice != null ? i.soldPrice : '',
           stLabel,
+          i.archived ? '보관함' : '',
           i.acquiredDate,
           i.expiryDate,
           i.code || '',
@@ -2999,6 +3012,7 @@ ${payload}
 
       document.getElementById('btn-restore-sample').addEventListener('click', () => {
         openConfirmModal('샘플 데이터 복원', '현재 내역이 기본 샘플 데이터로 대체됩니다. 계속할까요?', () => {
+          state.items.forEach(i => idbSetImage(i.id, null));
           state.items = getSampleData();
           saveItems();
           renderAll();
@@ -3051,6 +3065,37 @@ ${payload}
       document.getElementById('btn-confirm-ok').addEventListener('click', () => {
         if (confirmCallback) confirmCallback();
         closeConfirmModal();
+      });
+
+      const closeBackupModal = () => {
+        const modal = document.getElementById('backup-modal');
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      };
+
+      const modalPairs = [
+        ['item-modal', closeItemModal],
+        ['pay-modal', closePayModal],
+        ['partial-modal', closePartialModal],
+        ['sell-modal', closeSellModal],
+        ['backup-modal', closeBackupModal],
+        ['confirm-modal', closeConfirmModal]
+      ];
+      modalPairs.forEach(([id, closeFn]) => {
+        const el = document.getElementById(id);
+        if (el) {
+          el.addEventListener('click', (e) => {
+            if (e.target === el) closeFn();
+          });
+        }
+      });
+
+      document.addEventListener('keydown', (e) => {
+        if (e.key !== 'Escape') return;
+        modalPairs.forEach(([id, closeFn]) => {
+          const el = document.getElementById(id);
+          if (el && !el.classList.contains('hidden')) closeFn();
+        });
       });
     }
 
