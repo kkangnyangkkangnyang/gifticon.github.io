@@ -12,6 +12,7 @@
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23059669'/%3E%3Cpath d='M20 28h24v18a2 2 0 0 1-2 2H22a2 2 0 0 1-2-2V28zm-2-6h28v6H18v-6zm14 0v26m0-26c-3.5 0-6-2.2-6-5s2.5-4.5 5-3c1.5.9 1 3 1 8zm0 0c3.5 0 6-2.2 6-5s-2.5-4.5-5-3c-1.5.9-1 3-1 8z' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
   <title>기프티콘 부수입 가계부</title>
   <script src="https://accounts.google.com/gsi/client" async defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js" defer></script>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
@@ -54,6 +55,10 @@
       </div>
 
       <div class="flex items-center gap-1.5 shrink-0">
+        <button id="btn-header-reconnect" type="button" class="hidden inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold text-amber-800 bg-amber-50 border border-amber-200 rounded-lg hover:bg-amber-100 transition-colors" title="Google 드라이브·캘린더 다시 연결">
+          <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+          <span>Google 재연결</span>
+        </button>
         <button id="btn-export-csv" type="button" class="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 transition-colors" title="CSV 내보내기">
           <i data-lucide="download" class="w-3.5 h-3.5"></i>
           <span class="hidden md:inline">CSV</span>
@@ -426,11 +431,16 @@
           <div class="flex items-center gap-2 flex-wrap">
             <label class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg cursor-pointer transition-colors">
               <i data-lucide="image-plus" class="w-3.5 h-3.5"></i>
-              <span>이미지 선택</span>
+              <span>이미지 선택 (자동 스캔)</span>
               <input id="form-image" type="file" accept="image/*" class="hidden" />
             </label>
+            <button id="btn-rescan-image" type="button" class="hidden inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-emerald-700 bg-emerald-50 hover:bg-emerald-100 rounded-lg transition-colors">
+              <i data-lucide="scan-line" class="w-3.5 h-3.5"></i>
+              <span>다시 스캔</span>
+            </button>
             <button id="btn-remove-image" type="button" class="hidden px-2.5 py-1.5 text-xs font-medium text-rose-600 bg-rose-50 hover:bg-rose-100 rounded-lg transition-colors">이미지 삭제</button>
           </div>
+          <p id="scan-status-text" class="hidden text-[11px] font-medium text-emerald-700 mt-1.5"></p>
           <div id="form-image-preview-wrap" class="hidden mt-2 p-2 bg-slate-50 border border-slate-200 rounded-xl text-center">
             <img id="form-image-preview" src="" alt="기프티콘 미리보기" class="max-h-40 w-auto mx-auto rounded-lg object-contain" />
           </div>
@@ -598,6 +608,7 @@
     const GDRIVE_CLIENT_ID_KEY = 'gifticon_gdrive_client_id_v1';
     const GDRIVE_SYNC_FILENAME = 'gifticon_cloud_sync.json';
     const GDRIVE_TOKEN_KEY = 'gifticon_gdrive_token_v1';
+    const GDRIVE_LINKED_KEY = 'gifticon_gdrive_linked_v1';
     const GCAL_TARGET_NAME_KEY = 'gifticon_gcal_name_v1';
     const AUTO_CAL_PREF_KEY = 'gifticon_auto_cal_v1';
     const IDB_NAME = 'gifticon_media_db_v1';
@@ -824,6 +835,186 @@
       if (migrated) saveItems(true);
     }
 
+    const MERCHANT_ALIASES = {
+      'STARBUCKS': '스타벅스',
+      'TWOSOME': '투썸플레이스',
+      'EDIYA': '이디야',
+      'MEGA': '메가MGC커피',
+      'COMPOSE': '컴포즈커피',
+      'HOLLYS': '할리스',
+      'PAIK': '빽다방',
+      'GS25': 'GS25',
+      'CU': 'CU',
+      '7-ELEVEN': '세븐일레븐',
+      'SEVEN': '세븐일레븐',
+      'EMART24': '이마트24',
+      'BAEMIN': '배달의민족',
+      'YOGIYO': '요기요',
+      'MCDONALD': '맥도날드',
+      'BURGERKING': '버거킹',
+      'OLIVEYOUNG': '올리브영',
+      'CGV': 'CGV',
+      'MEGABOX': '메가박스',
+      'DAISO': '다이소',
+      'NAVER': '네이버페이',
+      'KAKAO': '카카오페이'
+    };
+
+    function setScanStatus(msg, isError = false) {
+      const el = document.getElementById('scan-status-text');
+      if (!el) return;
+      if (!msg) {
+        el.textContent = '';
+        el.classList.add('hidden');
+        return;
+      }
+      el.textContent = msg;
+      el.className = isError
+        ? 'text-[11px] font-medium text-amber-700 mt-1.5'
+        : 'text-[11px] font-medium text-emerald-700 mt-1.5';
+      el.classList.remove('hidden');
+    }
+
+    async function detectBarcodeFromSource(imgSource) {
+      if (!('BarcodeDetector' in window)) return null;
+      try {
+        const detector = new BarcodeDetector({
+          formats: ['code_128', 'code_39', 'ean_13', 'ean_8', 'upc_a', 'qr_code', 'itf']
+        });
+        const img = new Image();
+        img.src = imgSource;
+        await new Promise((res, rej) => { img.onload = res; img.onerror = rej; });
+        const results = await detector.detect(img);
+        if (results && results.length > 0 && results[0].rawValue) {
+          return results[0].rawValue.trim();
+        }
+      } catch (e) {}
+      return null;
+    }
+
+    function parseGifticonText(text) {
+      const result = { code: null, expiry: null, amount: null, category: null, merchant: null };
+      if (!text) return result;
+      const cleaned = text.replace(/\r/g, '\n');
+
+      // 1) Expiry date parsing (YYYY.MM.DD, YYYY-MM-DD, YYYY/MM/DD, YYYY년 MM월 DD일)
+      const dateCandidates = [];
+      const reFull = /(20\d{2})\s*[.\-/년]\s*(0?[1-9]|1[0-2])\s*[.\-/월]\s*(0?[1-9]|[12]\d|3[01])\s*일?/g;
+      let m;
+      while ((m = reFull.exec(cleaned)) !== null) {
+        const iso = `${m[1]}-${String(m[2]).padStart(2, '0')}-${String(m[3]).padStart(2, '0')}`;
+        const idx = m.index;
+        const ctx = cleaned.slice(Math.max(0, idx - 20), idx + 30);
+        const isExpiryCtx = /(유효|만료|교환|사용|기한|까지|~)/.test(ctx);
+        dateCandidates.push({ iso, isExpiryCtx });
+      }
+      if (dateCandidates.length > 0) {
+        const preferred = dateCandidates.filter(d => d.isExpiryCtx);
+        const pool = preferred.length > 0 ? preferred : dateCandidates;
+        pool.sort((a, b) => a.iso.localeCompare(b.iso));
+        result.expiry = pool[pool.length - 1].iso;
+      }
+
+      // 2) Barcode / coupon number fallback (12+ digits or 4-4-4 grouped digits)
+      const groupedCode = cleaned.match(/(?:\d{4}[\s-]){2,4}\d{3,6}/);
+      if (groupedCode) {
+        result.code = groupedCode[0].replace(/\s+/g, '-');
+      } else {
+        const longDigits = cleaned.match(/\b\d{12,20}\b/);
+        if (longDigits) result.code = longDigits[0];
+      }
+
+      // 3) Amount parsing (e.g. 10,000원, 4500원)
+      const amtMatches = [...cleaned.matchAll(/(\d{1,3}(?:,\d{3})+|\d{4,6})\s*원/g)];
+      if (amtMatches.length > 0) {
+        const nums = amtMatches.map(x => Number(x[1].replace(/,/g, ''))).filter(n => n >= 500 && n <= 1000000);
+        if (nums.length > 0) result.amount = nums[0];
+      }
+
+      // 4) Merchant & 1st-level category matching
+      const upper = cleaned.toUpperCase();
+      for (const cat of state.categoryTree) {
+        for (const merch of cat.merchants) {
+          if (cleaned.includes(merch) || upper.includes(merch.toUpperCase())) {
+            result.category = cat.name;
+            result.merchant = merch;
+            break;
+          }
+        }
+        if (result.merchant) break;
+      }
+      if (!result.merchant) {
+        for (const [alias, merchName] of Object.entries(MERCHANT_ALIASES)) {
+          if (upper.includes(alias)) {
+            for (const cat of state.categoryTree) {
+              if (cat.merchants.includes(merchName)) {
+                result.category = cat.name;
+                result.merchant = merchName;
+                break;
+              }
+            }
+          }
+          if (result.merchant) break;
+        }
+      }
+      return result;
+    }
+
+    async function autoScanGifticonImage(dataUrl) {
+      if (!dataUrl) return;
+      const detectedParts = [];
+      setScanStatus('이미지에서 바코드와 유효기간을 스캔하는 중...');
+
+      const barcodeVal = await detectBarcodeFromSource(dataUrl);
+      if (barcodeVal) {
+        document.getElementById('form-code').value = barcodeVal;
+        detectedParts.push('바코드');
+      }
+
+      if (window.Tesseract && typeof window.Tesseract.createWorker === 'function') {
+        let worker = null;
+        try {
+          setScanStatus('텍스트(유효기간·사용처·금액) 인식 중... (최초 1회 언어 데이터 로드)');
+          worker = await window.Tesseract.createWorker(['kor', 'eng']);
+          const ret = await worker.recognize(dataUrl);
+          const parsed = parseGifticonText(ret?.data?.text || '');
+
+          if (!barcodeVal && parsed.code) {
+            document.getElementById('form-code').value = parsed.code;
+            detectedParts.push('쿠폰번호');
+          }
+          if (parsed.expiry) {
+            document.getElementById('form-expiry').value = parsed.expiry;
+            detectedParts.push('유효기간');
+          }
+          if (parsed.amount && !document.getElementById('form-amount').value) {
+            document.getElementById('form-amount').value = parsed.amount;
+            detectedParts.push('금액');
+          }
+          if (parsed.category && parsed.merchant) {
+            populateModalCategorySelect(parsed.category);
+            populateModalMerchantSelect(parsed.category, parsed.merchant);
+            detectedParts.push('사용처');
+          }
+        } catch (err) {
+          if (detectedParts.length === 0) {
+            setScanStatus('텍스트 자동 인식에 실패했습니다. 직접 입력해 주세요.', true);
+            return;
+          }
+        } finally {
+          if (worker) {
+            try { await worker.terminate(); } catch (e) {}
+          }
+        }
+      }
+
+      if (detectedParts.length > 0) {
+        setScanStatus(`자동 입력 완료: ${detectedParts.join(', ')} (필요 시 수정해 주세요)`);
+      } else {
+        setScanStatus('이미지에서 정보를 찾지 못했습니다. 직접 입력해 주세요.', true);
+      }
+    }
+
     function compressImageFile(file, maxDim = 720, quality = 0.78) {
       return new Promise((resolve, reject) => {
         const reader = new FileReader();
@@ -856,6 +1047,7 @@
     }
     let gdriveAccessToken = null;
     let gdriveSyncTimer = null;
+    let gdriveRefreshTimer = null;
 
     function cloneDefaultCategories() {
       return DEFAULT_CATEGORY_TREE.map(c => ({ ...c, merchants: [...c.merchants] }));
@@ -954,6 +1146,13 @@
       const actions = document.getElementById('gdrive-actions-wrap');
       const connectBtn = document.getElementById('btn-gdrive-connect');
       const lastSync = document.getElementById('gdrive-last-sync');
+      const reconnectBtn = document.getElementById('btn-header-reconnect');
+      let wasLinked = false;
+      try { wasLinked = localStorage.getItem(GDRIVE_LINKED_KEY) === 'true'; } catch (e) {}
+
+      if (reconnectBtn) {
+        reconnectBtn.classList.toggle('hidden', connected || !wasLinked);
+      }
       if (!badge) return;
       if (connected) {
         badge.textContent = '연결됨';
@@ -961,12 +1160,57 @@
         actions.classList.remove('hidden');
         connectBtn.classList.add('hidden');
       } else {
-        badge.textContent = '미연결';
-        badge.className = 'text-[11px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-500';
+        badge.textContent = wasLinked ? '재연결 필요' : '미연결';
+        badge.className = wasLinked
+          ? 'text-[11px] font-semibold px-2 py-0.5 rounded-full bg-amber-50 text-amber-700'
+          : 'text-[11px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-500';
         actions.classList.add('hidden');
         connectBtn.classList.remove('hidden');
       }
       if (syncText) lastSync.textContent = syncText;
+    }
+
+    function scheduleTokenRefresh(expiresInSec) {
+      clearTimeout(gdriveRefreshTimer);
+      const delayMs = Math.max(60000, (Number(expiresInSec || 3500) - 300) * 1000);
+      gdriveRefreshTimer = setTimeout(() => {
+        trySilentGoogleReconnect();
+      }, delayMs);
+    }
+
+    function trySilentGoogleReconnect() {
+      let clientId = '';
+      let wasLinked = false;
+      try {
+        clientId = (localStorage.getItem(GDRIVE_CLIENT_ID_KEY) || '').trim();
+        wasLinked = localStorage.getItem(GDRIVE_LINKED_KEY) === 'true';
+      } catch (e) {}
+      if (!clientId || !wasLinked) return;
+      if (!window.google || !google.accounts || !google.accounts.oauth2) return;
+
+      try {
+        const tokenClient = google.accounts.oauth2.initTokenClient({
+          client_id: clientId,
+          scope: 'https://www.googleapis.com/auth/drive.appdata https://www.googleapis.com/auth/calendar.events https://www.googleapis.com/auth/calendar.calendarlist.readonly',
+          callback: async (resp) => {
+            if (resp && resp.access_token) {
+              gdriveAccessToken = resp.access_token;
+              const expiresIn = Number(resp.expires_in || 3500);
+              const expiresAt = Date.now() + (expiresIn - 60) * 1000;
+              try {
+                localStorage.setItem(GDRIVE_TOKEN_KEY, JSON.stringify({ token: gdriveAccessToken, expiresAt }));
+              } catch (e) {}
+              scheduleTokenRefresh(expiresIn);
+              updateDriveStatusUI(true, '자동 재연결됨');
+              await pullFromGoogleDrive(true);
+            }
+          },
+          error_callback: () => {
+            updateDriveStatusUI(false, '자동 갱신 대기 · 상단 재연결 버튼 클릭');
+          }
+        });
+        tokenClient.requestAccessToken({ prompt: '' });
+      } catch (e) {}
     }
 
     function scheduleDriveSync() {
@@ -1097,7 +1341,9 @@ ${payload}
             const expiresAt = Date.now() + (expiresIn - 60) * 1000;
             try {
               localStorage.setItem(GDRIVE_TOKEN_KEY, JSON.stringify({ token: gdriveAccessToken, expiresAt }));
+              localStorage.setItem(GDRIVE_LINKED_KEY, 'true');
             } catch (e) {}
+            scheduleTokenRefresh(expiresIn);
             updateDriveStatusUI(true, '연결됨');
             await pullFromGoogleDrive(false);
           } else {
@@ -1949,6 +2195,7 @@ ${payload}
       const title = document.getElementById('modal-title');
       const todayStr = formatDateStr(new Date());
       document.getElementById('quick-presets-wrap').classList.toggle('hidden', Boolean(item));
+      setScanStatus('');
 
       if (item) {
         title.textContent = '기프티콘 수정';
@@ -2000,14 +2247,18 @@ ${payload}
       const wrap = document.getElementById('form-image-preview-wrap');
       const img = document.getElementById('form-image-preview');
       const rmBtn = document.getElementById('btn-remove-image');
+      const rescanBtn = document.getElementById('btn-rescan-image');
       if (currentFormImageData) {
         img.src = currentFormImageData;
         wrap.classList.remove('hidden');
         rmBtn.classList.remove('hidden');
+        rescanBtn.classList.remove('hidden');
       } else {
         img.src = '';
         wrap.classList.add('hidden');
         rmBtn.classList.add('hidden');
+        rescanBtn.classList.add('hidden');
+        setScanStatus('');
       }
     }
 
@@ -2503,12 +2754,17 @@ ${payload}
         const file = e.target.files[0];
         if (!file) return;
         try {
-          const compressed = await compressImageFile(file);
+          const compressed = await compressImageFile(file, 1080, 0.85);
           setFormImagePreview(compressed);
+          await autoScanGifticonImage(compressed);
         } catch (err) {
           showToast('이미지를 불러오지 못했습니다.', 'error');
         }
         e.target.value = '';
+      });
+
+      document.getElementById('btn-rescan-image').addEventListener('click', () => {
+        if (currentFormImageData) autoScanGifticonImage(currentFormImageData);
       });
 
       document.getElementById('btn-remove-image').addEventListener('click', () => {
@@ -2778,9 +3034,15 @@ ${payload}
       document.getElementById('btn-gdrive-connect').addEventListener('click', connectGoogleDrive);
       document.getElementById('btn-gdrive-push').addEventListener('click', () => pushToGoogleDrive(false));
       document.getElementById('btn-gdrive-pull').addEventListener('click', () => pullFromGoogleDrive(false));
+      document.getElementById('btn-header-reconnect').addEventListener('click', connectGoogleDrive);
+
       document.getElementById('btn-gdrive-disconnect').addEventListener('click', () => {
         gdriveAccessToken = null;
-        try { localStorage.removeItem(GDRIVE_TOKEN_KEY); } catch (e) {}
+        clearTimeout(gdriveRefreshTimer);
+        try {
+          localStorage.removeItem(GDRIVE_TOKEN_KEY);
+          localStorage.removeItem(GDRIVE_LINKED_KEY);
+        } catch (e) {}
         updateDriveStatusUI(false, '연결 해제됨');
         showToast('Google 드라이브 연결을 해제했습니다.');
       });
@@ -2803,10 +3065,17 @@ ${payload}
           const parsedTok = JSON.parse(savedTokRaw);
           if (parsedTok && parsedTok.token && parsedTok.expiresAt > Date.now()) {
             gdriveAccessToken = parsedTok.token;
+            const remainSec = Math.floor((parsedTok.expiresAt - Date.now()) / 1000);
+            scheduleTokenRefresh(remainSec);
             updateDriveStatusUI(true, '로그인 유지됨');
           } else {
             localStorage.removeItem(GDRIVE_TOKEN_KEY);
+            updateDriveStatusUI(false, '세션 만료 · 재연결 필요');
+            setTimeout(trySilentGoogleReconnect, 1200);
           }
+        } else if (localStorage.getItem(GDRIVE_LINKED_KEY) === 'true') {
+          updateDriveStatusUI(false, '재연결 필요');
+          setTimeout(trySilentGoogleReconnect, 1200);
         }
       } catch (e) {}
       loadSources();
