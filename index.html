@@ -154,10 +154,10 @@
       </div>
 
       <!-- Search & Filter Row -->
-      <div class="grid grid-cols-2 lg:grid-cols-5 gap-2">
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-2">
         <div class="relative col-span-2 lg:col-span-1">
           <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
-          <input id="search-input" type="text" placeholder="상품명, 사용처, 출처 검색..." class="w-full pl-8 pr-3 py-1.5 text-xs sm:text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500" />
+          <input id="search-input" type="text" placeholder="상품명, 사용처, 메모 검색..." class="w-full pl-8 pr-3 py-1.5 text-xs sm:text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500" />
         </div>
 
         <select id="filter-category" class="w-full px-2.5 py-1.5 text-xs sm:text-sm border border-slate-200 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500">
@@ -168,11 +168,7 @@
           <option value="all">모든 사용처</option>
         </select>
 
-        <select id="filter-source" class="w-full px-2.5 py-1.5 text-xs sm:text-sm border border-slate-200 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500">
-          <option value="all">모든 부수입 출처</option>
-        </select>
-
-        <select id="sort-select" class="w-full px-2.5 py-1.5 text-xs sm:text-sm border border-slate-200 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500">
+        <select id="sort-select" class="col-span-2 lg:col-span-1 w-full px-2.5 py-1.5 text-xs sm:text-sm border border-slate-200 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500">
           <option value="smart">사용가능·임박순</option>
           <option value="expiry-asc">만료일 임박순</option>
           <option value="acquired-desc">최근 획득순</option>
@@ -196,14 +192,34 @@
 
     <!-- View 2: Analytics & Charts Tab -->
     <section id="panel-analytics" class="hidden space-y-4">
+      <!-- Cashout Rate Summary -->
+      <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 shadow-xs grid grid-cols-2 sm:grid-cols-4 gap-3">
+        <div>
+          <span class="text-xs font-medium text-slate-500">판매 건수</span>
+          <div id="stat-sold-count" class="text-lg font-bold text-slate-900 tabular-nums mt-0.5">0건</div>
+        </div>
+        <div>
+          <span class="text-xs font-medium text-slate-500">판매 상품 액면가 합계</span>
+          <div id="stat-sold-face" class="text-lg font-bold text-slate-700 tabular-nums mt-0.5">0원</div>
+        </div>
+        <div>
+          <span class="text-xs font-medium text-slate-500">실제 현금화 금액</span>
+          <div id="stat-sold-realized" class="text-lg font-bold text-violet-700 tabular-nums mt-0.5">0원</div>
+        </div>
+        <div>
+          <span class="text-xs font-medium text-slate-500">평균 현금화율</span>
+          <div id="stat-cashout-rate" class="text-lg font-bold text-emerald-700 tabular-nums mt-0.5">-</div>
+        </div>
+      </div>
+
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
         <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 shadow-xs">
           <div class="flex items-center justify-between mb-3">
-            <h2 class="text-sm sm:text-base font-semibold text-slate-800">출처별 부수입 비중</h2>
+            <h2 class="text-sm sm:text-base font-semibold text-slate-800">카테고리별 부수입 비중</h2>
             <span class="text-xs text-slate-400">액면가 기준</span>
           </div>
           <div class="relative h-64">
-            <canvas id="sourceChart"></canvas>
+            <canvas id="categoryChart"></canvas>
           </div>
         </div>
 
@@ -299,23 +315,6 @@
         <div id="settings-categories-list" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
       </div>
 
-      <!-- Sources Management Card -->
-      <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 shadow-xs space-y-3.5">
-        <div class="flex items-start justify-between gap-3 flex-wrap">
-          <div>
-            <h2 class="text-base font-bold text-slate-900">부수입 출처 설정</h2>
-            <p class="text-xs text-slate-500 mt-0.5">앱테크·설문조사·체험단 등 기프티콘 획득 출처 목록을 추가하거나 삭제할 수 있어요.</p>
-          </div>
-          <button id="btn-reset-sources" type="button" class="px-3 py-1.5 text-xs font-medium text-slate-600 border border-slate-200 hover:bg-slate-50 rounded-lg shrink-0">기본값 복원</button>
-        </div>
-
-        <form id="add-source-form" class="flex items-center gap-2 flex-wrap sm:flex-nowrap bg-slate-50 p-3 rounded-xl border border-slate-200/80">
-          <input id="new-source-name" type="text" required placeholder="새 부수입 출처 입력 (예: 캐시워크, 네이버 멤버십)" class="flex-1 min-w-[200px] px-3 py-2 text-sm border border-slate-200 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500" />
-          <button type="submit" class="px-4 py-2 text-xs sm:text-sm font-semibold text-white bg-emerald-600 hover:bg-emerald-700 rounded-lg shrink-0 transition-colors">출처 추가</button>
-        </form>
-
-        <div id="settings-sources-list" class="flex flex-wrap gap-2"></div>
-      </div>
     </section>
   </main>
 
@@ -377,28 +376,21 @@
           </div>
         </div>
 
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div>
-            <div class="flex items-center justify-between mb-1">
-              <label for="form-source" class="text-xs font-semibold text-slate-700">부수입 출처 <span class="text-rose-500">*</span></label>
-              <button id="btn-goto-sources-from-modal" type="button" class="text-[11px] font-medium text-emerald-600 hover:text-emerald-700">+ 출처 추가</button>
-            </div>
-            <select id="form-source" required class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500"></select>
-          </div>
-
-          <div>
-            <label for="form-status" class="block text-xs font-semibold text-slate-700 mb-1">상태</label>
-            <select id="form-status" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500">
-              <option value="unused">미사용</option>
-              <option value="used">사용완료</option>
-              <option value="sold">판매완료 (현금화)</option>
-              <option value="expired">기간만료</option>
-            </select>
-          </div>
+        <div>
+          <label for="form-status" class="block text-xs font-semibold text-slate-700 mb-1">상태</label>
+          <select id="form-status" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500">
+            <option value="unused">미사용</option>
+            <option value="used">사용완료</option>
+            <option value="sold">판매완료 (현금화)</option>
+            <option value="expired">기간만료</option>
+          </select>
         </div>
 
         <div id="sold-price-wrap" class="hidden">
-          <label for="form-sold-price" class="block text-xs font-semibold text-slate-700 mb-1">실제 판매가 / 현금화 금액 (원)</label>
+          <div class="flex items-center justify-between mb-1">
+            <label for="form-sold-price" class="text-xs font-semibold text-slate-700">실제 판매가 / 현금화 금액 (원)</label>
+            <span id="form-sold-rate-preview" class="text-[11px] font-semibold text-violet-700"></span>
+          </div>
           <input id="form-sold-price" type="number" min="0" step="1" placeholder="예: 3800" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500" />
         </div>
 
@@ -548,7 +540,10 @@
       <form id="sell-form" class="space-y-3">
         <input type="hidden" id="sell-item-id" />
         <div>
-          <label for="sell-price-input" class="block text-xs font-semibold text-slate-700 mb-1">실제 판매 금액 (원)</label>
+          <div class="flex items-center justify-between mb-1">
+            <label for="sell-price-input" class="text-xs font-semibold text-slate-700">실제 판매 금액 (원)</label>
+            <span id="sell-rate-preview" class="text-xs font-semibold text-violet-700"></span>
+          </div>
           <input id="sell-price-input" type="number" min="0" step="1" required class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500" />
         </div>
         <div class="flex justify-end gap-2 pt-2">
@@ -614,8 +609,7 @@
     const IDB_NAME = 'gifticon_media_db_v1';
     const IDB_STORE = 'images';
     const CATEGORIES_STORAGE_KEY = 'gifticon_categories_v1';
-    const SOURCES_STORAGE_KEY = 'gifticon_sources_v1';
-    const DEFAULT_SOURCES = ['앱테크/만보기', '설문조사', '블로그 체험단', '카드/금융 이벤트', '출석체크 리워드'];
+
 
     const DEFAULT_CATEGORY_TREE = [
       { name: '카페', emoji: '☕', badge: 'bg-amber-50 text-amber-700 border-amber-200', merchants: ['스타벅스', '투썸플레이스', '이디야', '메가MGC커피', '컴포즈커피', '할리스', '빽다방'] },
@@ -746,7 +740,7 @@
     let state = {
       items: [],
       categoryTree: [],
-      sources: [],
+
       activeTab: 'list',
       statusFilter: 'all',
       merchantFilter: 'all',
@@ -757,7 +751,7 @@
       viewMode: 'card'
     };
 
-    let sourceChartInstance = null;
+    let categoryChartInstance = null;
     let monthlyChartInstance = null;
     let confirmCallback = null;
     let activePayItemId = null;
@@ -1053,28 +1047,6 @@
       return DEFAULT_CATEGORY_TREE.map(c => ({ ...c, merchants: [...c.merchants] }));
     }
 
-    function loadSources() {
-      try {
-        const raw = localStorage.getItem(SOURCES_STORAGE_KEY);
-        if (raw) {
-          const parsed = JSON.parse(raw);
-          if (Array.isArray(parsed) && parsed.length > 0) {
-            state.sources = parsed;
-            return;
-          }
-        }
-      } catch (e) {}
-      state.sources = [...DEFAULT_SOURCES];
-      saveSources();
-    }
-
-    function saveSources() {
-      try {
-        localStorage.setItem(SOURCES_STORAGE_KEY, JSON.stringify(state.sources));
-      } catch (e) {}
-      scheduleDriveSync();
-    }
-
     function loadCategories() {
       try {
         const raw = localStorage.getItem(CATEGORIES_STORAGE_KEY);
@@ -1250,8 +1222,7 @@
         const payload = JSON.stringify({
           updatedAt: new Date().toISOString(),
           items: itemsWithImages,
-          categoryTree: state.categoryTree,
-          sources: state.sources
+          categoryTree: state.categoryTree
         });
         const metadata = fileId
           ? { name: GDRIVE_SYNC_FILENAME }
@@ -1317,10 +1288,7 @@ ${payload}
           state.categoryTree = data.categoryTree;
           try { localStorage.setItem(CATEGORIES_STORAGE_KEY, JSON.stringify(state.categoryTree)); } catch (e) {}
         }
-        if (Array.isArray(data.sources) && data.sources.length > 0) {
-          state.sources = data.sources;
-          try { localStorage.setItem(SOURCES_STORAGE_KEY, JSON.stringify(state.sources)); } catch (e) {}
-        }
+
         renderAll();
         const nowTime = new Date().toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' });
         updateDriveStatusUI(true, `불러오기 완료: ${nowTime}`);
@@ -1402,7 +1370,6 @@ ${payload}
       const description = [
         `사용처: ${getMerchant(item)}`,
         `금액/잔액: ${formatWon(rem)} (액면가 ${formatWon(item.amount)})`,
-        `출처: ${item.source || '-'}`,
         item.code ? `쿠폰번호: ${item.code}` : '',
         item.memo ? `메모: ${item.memo}` : ''
       ].filter(Boolean).join('\n');
@@ -1492,6 +1459,18 @@ ${payload}
           body: JSON.stringify({ summary, colorId })
         });
       } catch (e) {}
+    }
+
+    function getCashoutRate(faceAmount, soldPrice) {
+      const face = Number(faceAmount || 0);
+      const sold = Number(soldPrice || 0);
+      if (face <= 0) return null;
+      return (sold / face) * 100;
+    }
+
+    function formatRate(rate) {
+      if (rate === null || Number.isNaN(rate)) return '-';
+      return `${rate.toFixed(1)}%`;
     }
 
     function formatWon(num) {
@@ -1615,19 +1594,7 @@ ${payload}
       merchantSelect.value = merchants.includes(currentMerchant) ? currentMerchant : 'all';
       state.merchantFilter = merchantSelect.value;
 
-      // 출처 드롭다운
-      const sourceSelect = document.getElementById('filter-source');
-      const currentSource = state.sourceFilter;
-      const sources = Array.from(new Set([...state.sources, ...state.items.map(i => i.source).filter(Boolean)])).sort((a, b) => a.localeCompare(b, 'ko'));
-      sourceSelect.innerHTML = '<option value="all">모든 부수입 출처</option>';
-      sources.forEach(src => {
-        const opt = document.createElement('option');
-        opt.value = src;
-        opt.textContent = src;
-        sourceSelect.appendChild(opt);
-      });
-      sourceSelect.value = sources.includes(currentSource) ? currentSource : 'all';
-      state.sourceFilter = sourceSelect.value;
+
     }
 
     function populateModalCategorySelect(selectedCat = null) {
@@ -1650,29 +1617,6 @@ ${payload}
       } else if (state.categoryTree.length > 0) {
         catSelect.value = state.categoryTree[0].name;
       }
-    }
-
-    function populateModalSourceSelect(selectedSource = null) {
-      const srcSelect = document.getElementById('form-source');
-      const list = [...state.sources];
-      if (selectedSource && !list.includes(selectedSource)) {
-        list.unshift(selectedSource);
-      }
-      srcSelect.innerHTML = '';
-      if (list.length === 0) {
-        const opt = document.createElement('option');
-        opt.value = '기타';
-        opt.textContent = '기타 (설정에서 추가 가능)';
-        srcSelect.appendChild(opt);
-      } else {
-        list.forEach(s => {
-          const opt = document.createElement('option');
-          opt.value = s;
-          opt.textContent = s;
-          srcSelect.appendChild(opt);
-        });
-      }
-      if (selectedSource) srcSelect.value = selectedSource;
     }
 
     function populateModalMerchantSelect(catName, selectedMerchant = null) {
@@ -1725,7 +1669,12 @@ ${payload}
       document.getElementById('kpi-expiring-count').textContent = `${expiringItems.length}건`;
 
       document.getElementById('kpi-realized-amount').textContent = formatWon(usedAmount + soldAmount);
-      document.getElementById('kpi-realized-detail').innerHTML = `사용 ${formatWon(usedAmount)}<br/>판매 ${formatWon(soldAmount)}`;
+      const soldItemsList = state.items.filter(i => getEffectiveStatus(i) === 'sold');
+      const soldFaceSum = soldItemsList.reduce((sum, i) => sum + Number(i.amount || 0), 0);
+      const avgCashout = getCashoutRate(soldFaceSum, soldAmount);
+      document.getElementById('kpi-realized-detail').innerHTML = avgCashout !== null
+        ? `사용 ${formatWon(usedAmount)}<br/>판매 ${formatWon(soldAmount)} (${avgCashout.toFixed(1)}%)`
+        : `사용 ${formatWon(usedAmount)}<br/>판매 ${formatWon(soldAmount)}`;
 
       const urgentItems = unusedItems.filter(i => {
         const d = getDaysLeft(i.expiryDate);
@@ -1744,24 +1693,33 @@ ${payload}
     function renderCharts() {
       if (state.activeTab !== 'analytics') return;
 
-      const sourceMap = {};
+      const soldItems = state.items.filter(i => getEffectiveStatus(i) === 'sold');
+      const soldFace = soldItems.reduce((s, i) => s + Number(i.amount || 0), 0);
+      const soldRealized = soldItems.reduce((s, i) => s + Number(i.soldPrice != null ? i.soldPrice : i.amount || 0), 0);
+      const avgRate = getCashoutRate(soldFace, soldRealized);
+      document.getElementById('stat-sold-count').textContent = `${soldItems.length}건`;
+      document.getElementById('stat-sold-face').textContent = formatWon(soldFace);
+      document.getElementById('stat-sold-realized').textContent = formatWon(soldRealized);
+      document.getElementById('stat-cashout-rate').textContent = formatRate(avgRate);
+
+      const catChartMap = {};
       state.items.forEach(item => {
-        const key = item.source || '기타';
-        sourceMap[key] = (sourceMap[key] || 0) + Number(item.amount || 0);
+        const key = item.category || '기타';
+        catChartMap[key] = (catChartMap[key] || 0) + Number(item.amount || 0);
       });
-      const sourceLabels = Object.keys(sourceMap);
-      const sourceValues = Object.values(sourceMap);
+      const catLabels = Object.keys(catChartMap);
+      const catValues = Object.values(catChartMap);
       const palette = ['#10b981', '#0ea5e9', '#8b5cf6', '#f59e0b', '#ec4899', '#64748b'];
 
-      const srcCtx = document.getElementById('sourceChart').getContext('2d');
-      if (sourceChartInstance) sourceChartInstance.destroy();
-      sourceChartInstance = new Chart(srcCtx, {
+      const catCtx = document.getElementById('categoryChart').getContext('2d');
+      if (categoryChartInstance) categoryChartInstance.destroy();
+      categoryChartInstance = new Chart(catCtx, {
         type: 'doughnut',
         data: {
-          labels: sourceLabels.length ? sourceLabels : ['데이터 없음'],
+          labels: catLabels.length ? catLabels : ['데이터 없음'],
           datasets: [{
-            data: sourceValues.length ? sourceValues : [1],
-            backgroundColor: sourceValues.length ? sourceLabels.map((_, idx) => palette[idx % palette.length]) : ['#e2e8f0'],
+            data: catValues.length ? catValues : [1],
+            backgroundColor: catValues.length ? catLabels.map((_, idx) => palette[idx % palette.length]) : ['#e2e8f0'],
             borderWidth: 2,
             borderColor: '#ffffff'
           }]
@@ -1777,7 +1735,7 @@ ${payload}
             },
             tooltip: {
               callbacks: {
-                label: (ctx) => sourceValues.length ? ` ${ctx.label}: ${formatWon(ctx.raw)}` : ' 내역을 추가해 주세요'
+                label: (ctx) => catValues.length ? ` ${ctx.label}: ${formatWon(ctx.raw)}` : ' 내역을 추가해 주세요'
               }
             }
           }
@@ -1880,16 +1838,6 @@ ${payload}
           </form>
         </div>
       `).join('');
-      const srcContainer = document.getElementById('settings-sources-list');
-      srcContainer.innerHTML = state.sources.length === 0
-        ? '<span class="text-xs text-slate-400">등록된 출처가 없습니다.</span>'
-        : state.sources.map(src => `
-            <span class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium bg-slate-50 border border-slate-200 rounded-lg text-slate-700">
-              <span>${escapeHtml(src)}</span>
-              <button type="button" data-source-delete="${escapeHtml(src)}" class="text-slate-400 hover:text-rose-600" title="출처 삭제">×</button>
-            </span>
-          `).join('');
-
       lucide.createIcons();
     }
 
@@ -1910,9 +1858,8 @@ ${payload}
         }
         if (state.merchantFilter !== 'all' && getMerchant(item) !== state.merchantFilter) return false;
         if (state.categoryFilter !== 'all' && item.category !== state.categoryFilter) return false;
-        if (state.sourceFilter !== 'all' && item.source !== state.sourceFilter) return false;
         if (q) {
-          const hay = `${item.name} ${getMerchant(item)} ${item.source} ${item.memo || ''} ${item.category}`.toLowerCase();
+          const hay = `${item.name} ${getMerchant(item)} ${item.memo || ''} ${item.category}`.toLowerCase();
           if (!hay.includes(q)) return false;
         }
         return true;
@@ -1977,7 +1924,7 @@ ${payload}
           : 'px-2 py-1 rounded-md text-xs font-medium text-slate-500 hover:text-slate-700 flex items-center gap-1';
       });
 
-      const hasFilter = state.statusFilter !== 'all' || state.merchantFilter !== 'all' || state.categoryFilter !== 'all' || state.sourceFilter !== 'all' || state.searchQuery.trim() !== '';
+      const hasFilter = state.statusFilter !== 'all' || state.merchantFilter !== 'all' || state.categoryFilter !== 'all' || state.searchQuery.trim() !== '';
       document.getElementById('btn-reset-filters').classList.toggle('hidden', !hasFilter);
 
       const archivableCount = state.items.filter(i => {
@@ -2056,7 +2003,6 @@ ${payload}
                   <th class="py-2 px-3">상품명</th>
                   <th class="py-2 px-3">사용처</th>
                   <th class="py-2 px-3">1차 분류</th>
-                  <th class="py-2 px-3">출처</th>
                   <th class="py-2 px-3 text-right">금액</th>
                   <th class="py-2 px-3">유효기간</th>
                   <th class="py-2 px-3">상태</th>
@@ -2111,13 +2057,13 @@ ${payload}
               <div class="text-right shrink-0">
                 <span class="text-base font-bold text-emerald-700 tabular-nums">${formatWon(eff === 'unused' ? getRemainingAmount(item) : item.amount)}</span>
                 ${eff === 'unused' && getRemainingAmount(item) < Number(item.amount) ? `<div class="text-[10px] font-medium text-amber-600 tabular-nums">총 ${formatWon(item.amount)} 중 잔액</div>` : ''}
-                ${eff === 'sold' && item.soldPrice != null ? `<div class="text-[11px] font-medium text-violet-600 tabular-nums">판매 ${formatWon(item.soldPrice)}</div>` : ''}
+                ${eff === 'sold' && item.soldPrice != null ? `<div class="text-[11px] font-medium text-violet-600 tabular-nums">판매 ${formatWon(item.soldPrice)} (${formatRate(getCashoutRate(item.amount, item.soldPrice))})</div>` : ''}
               </div>
             </div>
 
             <div class="text-xs text-slate-500 space-y-1">
               <div class="flex items-center justify-between">
-                <span>출처: <strong class="text-slate-700 font-medium">${escapeHtml(item.source)}</strong></span>
+                <span class="tabular-nums">획득 ${escapeHtml(item.acquiredDate || '-')}</span>
                 <span class="tabular-nums">만료 ${escapeHtml(item.expiryDate)}</span>
               </div>
               <div class="flex items-center justify-between bg-slate-50 px-2.5 py-1.5 rounded-lg border border-slate-200/70">
@@ -2164,11 +2110,10 @@ ${payload}
           <td class="py-2.5 px-3 whitespace-nowrap">
             <span class="inline-flex items-center gap-1 px-2 py-0.5 text-xs rounded-md border ${cat.badge}">${cat.emoji} ${escapeHtml(item.category)}</span>
           </td>
-          <td class="py-2.5 px-3 text-slate-600 whitespace-nowrap">${escapeHtml(item.source)}</td>
           <td class="py-2.5 px-3 text-right font-bold text-slate-900 tabular-nums whitespace-nowrap">
             ${formatWon(eff === 'unused' ? getRemainingAmount(item) : item.amount)}
             ${eff === 'unused' && getRemainingAmount(item) < Number(item.amount) ? `<div class="text-[10px] font-medium text-amber-600">총 ${formatWon(item.amount)}</div>` : ''}
-            ${eff === 'sold' && item.soldPrice != null ? `<div class="text-[11px] font-normal text-violet-600">판매 ${formatWon(item.soldPrice)}</div>` : ''}
+            ${eff === 'sold' && item.soldPrice != null ? `<div class="text-[11px] font-normal text-violet-600">판매 ${formatWon(item.soldPrice)} (${formatRate(getCashoutRate(item.amount, item.soldPrice))})</div>` : ''}
           </td>
           <td class="py-2.5 px-3 whitespace-nowrap">
             <div class="flex items-center gap-1.5">
@@ -2215,7 +2160,6 @@ ${payload}
         populateModalMerchantSelect(item.category, getMerchant(item));
         document.getElementById('form-name').value = item.name;
         document.getElementById('form-amount').value = item.amount;
-        populateModalSourceSelect(item.source);
         document.getElementById('form-status').value = item.status;
         document.getElementById('form-sold-price').value = item.soldPrice != null ? item.soldPrice : '';
         document.getElementById('form-acquired').value = item.acquiredDate || todayStr;
@@ -2231,7 +2175,6 @@ ${payload}
         const defaultCat = state.categoryTree.length ? state.categoryTree[0].name : '기타';
         populateModalCategorySelect(defaultCat);
         populateModalMerchantSelect(defaultCat);
-        populateModalSourceSelect();
         document.getElementById('form-acquired').value = todayStr;
         document.getElementById('form-expiry').value = addDays(new Date(), 30);
         setFormImagePreview(null);
@@ -2273,15 +2216,29 @@ ${payload}
       }
     }
 
+    function updateFormSoldRatePreview() {
+      const face = Number(document.getElementById('form-amount').value || 0);
+      const soldVal = document.getElementById('form-sold-price').value;
+      const el = document.getElementById('form-sold-rate-preview');
+      if (!el) return;
+      if (soldVal === '' || face <= 0) {
+        el.textContent = '';
+        return;
+      }
+      const rate = getCashoutRate(face, Number(soldVal));
+      el.textContent = rate !== null ? `현금화율 ${rate.toFixed(1)}%` : '';
+    }
+
     function toggleSoldPriceField() {
       const st = document.getElementById('form-status').value;
       document.getElementById('sold-price-wrap').classList.toggle('hidden', st !== 'sold');
+      if (st === 'sold') updateFormSoldRatePreview();
     }
 
     function openPayModal(item) {
       activePayItemId = item.id;
       const cat = getCategoryMeta(item.category);
-      document.getElementById('pay-category-badge').textContent = `${cat.emoji} ${getMerchant(item)} · ${item.source}`;
+      document.getElementById('pay-category-badge').textContent = `${cat.emoji} ${getMerchant(item)}`;
       document.getElementById('pay-item-name').textContent = item.name;
       const remAmt = getRemainingAmount(item);
       document.getElementById('pay-item-amount').textContent = remAmt < Number(item.amount)
@@ -2377,10 +2334,22 @@ ${payload}
       }
     }
 
+    function updateSellRatePreview() {
+      const id = document.getElementById('sell-item-id').value;
+      const item = state.items.find(i => i.id === id);
+      const el = document.getElementById('sell-rate-preview');
+      if (!item || !el) return;
+      const val = document.getElementById('sell-price-input').value;
+      if (val === '') { el.textContent = ''; return; }
+      const rate = getCashoutRate(item.amount, Number(val));
+      el.textContent = rate !== null ? `현금화율 ${rate.toFixed(1)}%` : '';
+    }
+
     function openSellModal(item) {
       document.getElementById('sell-item-id').value = item.id;
       document.getElementById('sell-item-name').textContent = `${item.name} (액면가 ${formatWon(item.amount)})`;
       document.getElementById('sell-price-input').value = Math.round(Number(item.amount) * 0.9);
+      updateSellRatePreview();
       const modal = document.getElementById('sell-modal');
       modal.classList.remove('hidden');
       modal.classList.add('flex');
@@ -2409,18 +2378,19 @@ ${payload}
     }
 
     function exportCSV() {
-      const headers = ['상품명', '사용처', '1차분류', '부수입출처', '액면가', '남은잔액', '판매가', '상태', '보관여부', '획득일', '유효기간', '쿠폰번호', '메모'];
+      const headers = ['상품명', '사용처', '1차분류', '액면가', '남은잔액', '판매가', '현금화율(%)', '상태', '보관여부', '획득일', '유효기간', '쿠폰번호', '메모'];
       const rows = state.items.map(i => {
         const eff = getEffectiveStatus(i);
         const stLabel = (STATUS_META[eff] || STATUS_META.unused).label;
+        const rateVal = (eff === 'sold' && i.soldPrice != null) ? formatRate(getCashoutRate(i.amount, i.soldPrice)) : '';
         return [
           i.name,
           getMerchant(i),
           i.category,
-          i.source,
           i.amount,
           getRemainingAmount(i),
           i.soldPrice != null ? i.soldPrice : '',
+          rateVal,
           stLabel,
           i.archived ? '보관함' : '',
           i.acquiredDate,
@@ -2476,57 +2446,16 @@ ${payload}
       document.getElementById('btn-close-modal').addEventListener('click', closeItemModal);
       document.getElementById('btn-cancel-modal').addEventListener('click', closeItemModal);
       document.getElementById('form-status').addEventListener('change', toggleSoldPriceField);
+      document.getElementById('form-amount').addEventListener('input', updateFormSoldRatePreview);
+      document.getElementById('form-sold-price').addEventListener('input', updateFormSoldRatePreview);
+      document.getElementById('sell-price-input').addEventListener('input', updateSellRatePreview);
 
       // 2-stage category -> merchant cascading dropdown in modal
       document.getElementById('form-category').addEventListener('change', (e) => {
         populateModalMerchantSelect(e.target.value);
       });
 
-      document.getElementById('btn-goto-sources-from-modal').addEventListener('click', () => {
-        closeItemModal();
-        state.activeTab = 'settings';
-        renderNavigationAndFilters();
-        renderSettings();
-      });
 
-      document.getElementById('add-source-form').addEventListener('submit', (e) => {
-        e.preventDefault();
-        const input = document.getElementById('new-source-name');
-        const val = input.value.trim();
-        if (!val) return;
-        if (state.sources.includes(val)) {
-          showToast('이미 등록된 출처입니다.', 'error');
-          return;
-        }
-        state.sources.push(val);
-        saveSources();
-        input.value = '';
-        renderAll();
-        showToast(`'${val}' 출처를 추가했습니다.`);
-      });
-
-      document.getElementById('settings-sources-list').addEventListener('click', (e) => {
-        const btn = e.target.closest('[data-source-delete]');
-        if (!btn) return;
-        const target = btn.dataset.sourceDelete;
-        if (state.sources.length <= 1) {
-          showToast('최소 1개의 출처가 필요합니다.', 'error');
-          return;
-        }
-        state.sources = state.sources.filter(s => s !== target);
-        saveSources();
-        renderAll();
-        showToast(`'${target}' 출처를 삭제했습니다.`);
-      });
-
-      document.getElementById('btn-reset-sources').addEventListener('click', () => {
-        openConfirmModal('출처 기본값 복원', '부수입 출처 목록을 초기 기본값으로 되돌릴까요?', () => {
-          state.sources = [...DEFAULT_SOURCES];
-          saveSources();
-          renderAll();
-          showToast('기본 출처 목록으로 복원했습니다.');
-        });
-      });
 
       document.getElementById('btn-pay-edit').addEventListener('click', () => {
         const item = state.items.find(i => i.id === activePayItemId);
@@ -2571,7 +2500,6 @@ ${payload}
           merchant: document.getElementById('form-merchant').value,
           amount: Number(document.getElementById('form-amount').value || 0),
           category: document.getElementById('form-category').value,
-          source: document.getElementById('form-source').value.trim(),
           status,
           soldPrice: status === 'sold' && soldVal !== '' ? Number(soldVal) : null,
           acquiredDate: document.getElementById('form-acquired').value,
@@ -2752,12 +2680,6 @@ ${payload}
         renderList();
       });
 
-      document.getElementById('filter-source').addEventListener('change', (e) => {
-        state.sourceFilter = e.target.value;
-        renderNavigationAndFilters();
-        renderList();
-      });
-
       document.getElementById('sort-select').addEventListener('change', (e) => {
         state.sortBy = e.target.value;
         renderList();
@@ -2806,7 +2728,6 @@ ${payload}
         state.statusFilter = 'all';
         state.merchantFilter = 'all';
         state.categoryFilter = 'all';
-        state.sourceFilter = 'all';
         state.searchQuery = '';
         document.getElementById('search-input').value = '';
         updateFilterDropdowns();
@@ -2967,7 +2888,8 @@ ${payload}
           saveItems();
           renderAll();
           syncCalendarStatusForItem(item);
-          showToast(`판매완료(${formatWon(price)})로 처리했습니다.`);
+          const rateStr = formatRate(getCashoutRate(item.amount, price));
+          showToast(`판매완료(${formatWon(price)} · ${rateStr})로 처리했습니다.`);
         }
         closeSellModal();
       });
@@ -3123,7 +3045,6 @@ ${payload}
           setTimeout(trySilentGoogleReconnect, 1200);
         }
       } catch (e) {}
-      loadSources();
       loadCategories();
       loadItems();
       initEvents();
